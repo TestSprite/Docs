@@ -53,7 +53,7 @@ For an ordinary cloud run, Ctrl-C detaches and the run keeps executing. A timeou
 A run's address is its environment's. To test another deployment, save it as an environment with the sign-in it needs, then select it with `--env`. `run --target-url` was removed in CLI 0.18.0.
 
 ```bash
-testsprite project env create "$PROJECT_ID" --name preview --url https://preview.example.com
+testsprite project env create --project "$PROJECT_ID" --name preview --url https://preview.example.com
 testsprite run "$TEST_ID" --env preview --wait
 ```
 

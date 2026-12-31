@@ -1,97 +1,120 @@
 ---
 title: "Modify or Update Tests"
-description: "Update existing tests to reflect changes in your application using TestSprite's interactive in-place editing capabilities."
+description: "Update existing tests to reflect changes in your application, from your AI assistant or in the Web Portal."
 icon: "pen-to-square"
 ---
 
+import EndOfSupport from '/snippets/mcp-end-of-support.mdx';
+
+<EndOfSupport />
+
 ## Overview
 
-TestSprite gives you full control over your automated test cases with powerful in-place editing. Whether you're watching tests run live or reviewing results days later, you can fine-tune every step to match your exact requirements.
+Tests change for two reasons: the application changed, or the test never checked quite what you meant. Either way, you change a test by saying what should be different. TestSprite's agent rewrites the test, shows you the result as a plan, and saves it once you approve.
 
-<Frame>
-  <img src="../../images/modification-hero.png" alt="modification hero" />
-</Frame>
+Your coding assistant does not edit tests itself. It passes your request to TestSprite's agent, which keeps every change reviewable. You can also edit a test by hand in the Web Portal.
 
-## Interactive Step Editing
+| Path | When to use |
+| --- | --- |
+| <kbd>Ask the agent</kbd> | You can describe the change: a different value, an extra check, a narrower scope, a new flow |
+| <kbd>Edit in the Web Portal</kbd> | You want to look at the test's steps and adjust it yourself |
 
-Click on any step to see a **snapshot** of that exact moment in your test, then modify it if needed.
-
-<Frame>
-  <img src="../../images/edit-locator.png" alt="modification hero" />
-</Frame>
-
-### Edit Any Interaction
-
-When you select a step, you can:
+## Ask the Agent to Change a Test
 
 <Steps>
-  <Step title="Change the Interaction Type">
-    Switch between Click, Navigate, Input, Scroll, Assert, or modify the Selector.
-    <Frame>
-      <img src="../../images/interaction-type.png" alt="change interaction type" />
-    </Frame>
+  <Step title="Describe the change">
+    Tell your assistant which test and what should be different:
+
+    ```text Example Prompt
+    Update the TestSprite login test: sign in with example@gmail.com, and after
+    login also check that the avatar shows in the navbar.
+    ```
+
+    The AI calls `testsprite_agent`:
+
+    ```json Tool Call
+    {
+      "action": "plan",
+      "request": "Update the login test: sign in with example@gmail.com, and after login also verify the avatar shows in the navbar",
+      "steps": true
+    }
+    ```
   </Step>
-  <Step title="Update Input Values">
-    Change what text gets entered into form fields.
-    <Frame>
-      <img src="../../images/input-value.png" alt="update input values" />
-    </Frame>
+  <Step title="Review the proposed change">
+    The agent returns a plan showing the test as it would be after the change. With `steps: true` you see it step by step.
   </Step>
-  <Step title="Adjust Timeouts">
-    Fine-tune wait times for slow-loading elements.
-    <Frame>
-      <img src="../../images/time-out.png" alt="adjust timeouts" />
-    </Frame>
+  <Step title="Apply it, or say what is still wrong">
+    <CodeGroup>
+    ```json Apply
+    {
+      "action": "apply"
+    }
+    ```
+
+    ```json Reject with feedback
+    {
+      "action": "reject",
+      "reason": "Keep the existing password check; only the email and the avatar assertion should change"
+    }
+    ```
+    </CodeGroup>
+
+    Applying saves the changed test. Rejecting sends the plan back with your feedback, and the agent proposes a revision. Nothing changes in your project until you apply.
   </Step>
-  <Step title="Modify Interaction Element">
-    Pick a new element on the page if the current one isn't right.
-    <Frame>
-      <img src="../../images/modify-interaction.png" alt="modification hero" />
-    </Frame>
+  <Step title="Run the changed test">
+    The AI calls `testsprite_run` with the test's ID to confirm it behaves as intended:
+
+    ```json Tool Call
+    {
+      "action": "start",
+      "test_ids": ["your-test-id"]
+    }
+    ```
   </Step>
 </Steps>
 
-### Visual Element Selection
+### Common Changes
 
-Don't like the current locator? Simply click any element on the page preview, and TestSprite will prompt you: *"Change locator to this element to suit your needs."*
+<AccordionGroup>
+  <Accordion title="Use a specific input value">
+    "In the signup test, use the coupon code WELCOME10 at checkout."
+  </Accordion>
+  <Accordion title="Narrow or extend what a test checks">
+    "The profile test should only verify the success message; don't follow the link." or "After saving, also reload the page and check the name persisted."
+  </Accordion>
+  <Accordion title="Follow a UI or flow change">
+    "Checkout now has a shipping step before payment. Update the checkout tests to go through it."
+  </Accordion>
+  <Accordion title="Sign in as a different account">
+    "The admin tests should run as the admin account." Accounts are saved per environment; see [Create Tests for New Projects](/mcp/core/create-tests-new-project#step-3%3A-add-a-sign-in-account).
+  </Accordion>
+  <Accordion title="Remove a test">
+    "Remove the legacy export test; that feature is gone."
+  </Accordion>
+</AccordionGroup>
 
-This visual selection means you don't need to manually write CSS selectors or XPath—just point and click.
+<Tip>For a rule that should hold for every test in the project ("always dismiss the cookie banner first", "prices are shown in EUR"), don't change tests one by one. Ask your assistant to save it as the project's instruction (`testsprite_project` with `{ "action": "set_settings", "instruction": "..." }`). The agent keeps it in mind whenever it writes or runs tests.</Tip>
 
-<Frame>
-  <img src="../../images/change-locator.png" alt="change locator" />
-</Frame>
+## Edit in the Web Portal
 
+Every test your assistant works with is also in the TestSprite Web Portal, where you can open it, see its steps and the recording of each run, and refine it yourself. Results returned to your assistant carry a `portalUrl` link that opens the right page.
 
-
-### Smart Regeneration Options
-
-TestSprite will automatically regenerate the affected steps while preserving your customizations.
-
-<Frame>
-  <img src="../../images/run-type.png" alt="smart regeneration options" />
-</Frame>
-
-After making your edits, choose how TestSprite should handle the changes:
-
-| Option | When to Use |
-| --- | --- |
-| <kbd>Update this step only</kbd> | Your change is isolated and doesn't affect subsequent steps |
-| <kbd>Update this and following steps</kbd> | Your change impacts the test flow, and later steps need to adapt |
+See [Refining Tests](/web-portal/core/working-with-test/refining-tests) for the editing options there.
 
 ## Key Benefits
 
 <AccordionGroup>
   <Accordion title="No More Black-Box Testing">
-    See exactly what your tests are doing with video recordings and step-by-step snapshots.
+    See exactly what your tests do, with step-by-step results and a video of every run.
   </Accordion>
   <Accordion title="Fix Tests Without Rewriting Them">
-    Visual editing means you can adjust locators, inputs, and actions without touching code.
+    Describe the change in a sentence; you don't maintain selectors or test code.
+  </Accordion>
+  <Accordion title="Every Change Is Reviewed">
+    A change is a proposal until you apply it, so a test never shifts under you.
   </Accordion>
   <Accordion title="Maintain Test Suites Over Time">
-    As your application evolves, easily update test steps to match new UI layouts or workflows.
-  </Accordion>
-  <Accordion title="Debug Failures Faster">
-    Pinpoint issues instantly with detailed error messages and execution recordings.
+    As your application evolves, update tests to match new layouts and workflows from the same chat where you changed the code.
   </Accordion>
 </AccordionGroup>
 
@@ -99,20 +122,19 @@ After making your edits, choose how TestSprite should handle the changes:
 
 | Tool | Purpose |
 | --- | --- |
-| `testsprite_generate_code_and_execute` | Generate and run tests with live progress tracking |
-| `testsprite_open_test_result_dashboard` | Reopen dashboard to review/edit past test runs |
+| `testsprite_agent` | Ask for a change to a test (`plan`), then `apply` or `reject` the proposal |
+| `testsprite_read` | List tests and read a test or its results |
+| `testsprite_run` | Run the changed test |
+| `testsprite_project` | Save an instruction that applies to every test in the project |
 
 ## Next Step
 
 <Columns cols={2}>
-  <Card title="Progress Dashboard" href="/mcp/core/test-progress-dashboard">
-    Monitor real-time test execution
-  </Card>
   <Card title="Create Tests for New Change" href="/mcp/core/create-tests-new-feature">
-    Test diff-scoped changes
+    Test what you just changed
   </Card>
-  <Card title="Healing & Observability" href="/mcp/concepts/healing-observability">
-    Learn about auto-healing
+  <Card title="Observability" href="/mcp/concepts/observability">
+    How results explain failures
   </Card>
   <Card title="MCP Tools Reference" href="/mcp/core/tools">
     Explore all available tools

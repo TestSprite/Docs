@@ -1,85 +1,69 @@
 ---
 title: "Overview"
-description: "The No-Code, No-Prompt Testing Agent That Makes Your Software Work"
+description: "The testing agent that works from your IDE's chat"
 icon: "clipboard-list"
 ---
+
+import EndOfSupport from '/snippets/mcp-end-of-support.mdx';
+
+<EndOfSupport />
 
 ## What is TestSprite MCP Server?
 
 TestSprite MCP Server is a 
  <Tooltip tip="an open-source standard for connecting AI applications to external systems." cta="Learn more about MCP" href="https://modelcontextprotocol.io/">Model Context Protocol</Tooltip>
- integration that connects your IDE's AI assistant (like Cursor or Windsurf) with TestSprite's intelligent testing engine. It enables **fully automated testing workflows** directly within your development environment.
+ integration that connects your IDE's AI assistant (like Cursor, Claude Code or Windsurf) with TestSprite. Your assistant can set up a TestSprite project, ask TestSprite's agent to write tests, run them in the cloud, read the results and fix your code, without you leaving the editor.
 
-  <Frame>
-  <img src="../../images/mcp-flow.png"  alt="mcp flow" />
-</Frame>
- 
 ## How It Works
 
-After installing TestSprite MCP in your IDE, you can use simple **natural language prompts** to let our AI testing agent handle the entire testing workflow for you. 
-
- <Frame>
-  <img src="../../images/mcp-intro.png"  alt="mcp intro" />
-</Frame>
-
-Just use the following prompt, drag your project folder into the chat, or describe your testing requirements. TestSprite MCP Server handles the rest.
+After installing TestSprite MCP in your IDE, you describe what you want in plain language and your AI assistant calls the TestSprite tools for you.
 
 ```text icon="file-lines"
 Help me test this project with TestSprite.
 ```
 
-<Accordion title="How TestSprite Works in 8 Simple Steps">
+<Accordion title="How TestSprite Works in 6 Simple Steps">
 <Steps>
-  <Step title="Reads User PRD">
-    Understands your product requirements and goals.
+  <Step title="Sets Up a Project">
+    Your assistant creates a TestSprite project for your frontend or backend and adds an environment: the URL your app runs at. An app on your machine, such as `http://localhost:5173`, works too.
   </Step>
-  <Step title="Analyzes Your Code">
-    Scans project structure, features, and implementation.
+  <Step title="Adds a Test Account">
+    If your app needs sign-in, your assistant saves the account the tests sign in as. The password is read from a file you point to; it never goes through the chat.
   </Step>
-  <Step title="Generates TestSprite PRD">
-    Creates normalized product requirements document.
+  <Step title="Asks for Tests">
+    Your assistant sends your request to TestSprite's agent, along with your PRD, API spec or code change if you have one. The agent explores your app and proposes a test plan.
   </Step>
-  <Step title="Creates Test Plans">
-    Generates comprehensive test cases based on PRD and code.
+  <Step title="Applies the Plan">
+    You review the plan. Apply it to save the tests to your project, or reject it and say what to change.
   </Step>
-  <Step title="Generates Test Code">
-    Creates executable test scripts (Playwright, Cypress, etc.).
+  <Step title="Runs the Tests">
+    Tests run in the cloud against the environment you choose. A preview shows which tests would run and the estimated credits before anything starts.
   </Step>
-  <Step title="Executes Tests">
-    Runs tests in secure cloud environments.
-  </Step>
-  <Step title="Provides Results">
-    Delivers detailed reports with actionable insights.
-  </Step>
-  <Step title="Enables Fixes">
-    IDE uses our analysis to automatically patch issues.
+  <Step title="Reads Results and Fixes">
+    Each result carries its verdict, the error, the failed step, a video and screenshots. Your assistant reads them, fixes your code and runs the tests again.
   </Step>
 </Steps>
 </Accordion>
+
+Behind the chat, your assistant uses ten tools, such as `testsprite_project`, `testsprite_agent`, `testsprite_run` and `testsprite_schedule`. See [MCP Tools](../core/tools) for what each one does.
 
 ## Key Benefits
 
 Depending on your role, TestSprite MCP Server delivers different advantages:
 
-- **For Developers:** Ship faster with **zero test writing**, get **feedback in minutes** (not hours), and **fix issues automatically** with AI-powered analysis—all **without leaving your IDE**.
+- **For Developers:** You write no tests. You get results in the same chat where you write code, and your assistant can read a failure and fix it **without leaving your IDE**.
 
-- **For Teams:** Achieve **predictable quality** and **faster releases** with **broad, consistent coverage**—including edge cases—while reducing manual QA effort and test maintenance overhead.
+- **For Teams:** Tests live in a shared TestSprite project, not on one person's machine. Everyone sees the same suite and the same results in the Portal, and you can run it on a schedule.
 
 ## What Makes It Different
 
-TestSprite MCP Server transforms the testing experience by automating what traditionally requires manual effort. Here's how it compares to traditional testing approaches:
-
-  <Frame>
-  <img src="../../images/real-result.png"  alt="result" />
-</Frame>
-
 | Features | Traditional Testing | TestSprite MCP Server |
 | :--- | :--- | :--- |
-| <kbd>Test case creation</kbd> | Writing test cases manually | **AI generates test cases automatically** |
-| <kbd>Setup</kbd> | Setting up complex frameworks | Almost **zero setup required** |
-| <kbd>Debugging</kbd> | Debugging failures by hand | **Analyzes and fixes issues** for you |
-| <kbd>Integration</kbd> | Running tests separately from development | **Integrated into your coding workflow** |
-| <kbd>Coverage</kbd> | **Limited coverage** that misses critical edge cases | **Comprehensive automated coverage** |
+| <kbd>Test case creation</kbd> | Writing test cases manually | **TestSprite's agent proposes them**; you approve the plan |
+| <kbd>Setup</kbd> | Setting up test frameworks and runners | One entry in your IDE's MCP settings |
+| <kbd>Debugging</kbd> | Reading logs and reproducing by hand | Each failure comes with **its cause, the failed step, video and screenshots** |
+| <kbd>Integration</kbd> | Running tests separately from development | **Runs from your IDE's chat** |
+| <kbd>Maintenance</kbd> | Updating test scripts after every UI change | Ask the agent to update the tests |
 
 
 ## Testing Capabilities
@@ -206,4 +190,4 @@ TestSprite MCP Server delivers measurable improvements:
 - **90%+ Code Quality** - Achieve professional-grade code quality
 - **10x Faster Testing** - From hours to minutes
 - **Zero Learning Curve** - No testing expertise required
-- **Automatic Bug Fixes** - AI patches issues automatically
+- **Automatic Bug Fixes** - Your assistant reads each failure and patches your code

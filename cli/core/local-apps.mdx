@@ -17,10 +17,10 @@ testsprite project create --type frontend --name "Local checkout" --output json
 
 ```bash
 export PROJECT_ID="your-project-id"
-testsprite project env create "$PROJECT_ID" --name local-dev --url http://localhost:3000
+testsprite project env create --project "$PROJECT_ID" --name local-dev --url http://localhost:3000
 ```
 
-`--local 3000` is shorthand for `--url http://localhost:3000`.
+A local address is `http://localhost:<port>`, `http://127.0.0.1:<port>` or `http://[::1]:<port>`.
 
 ## Plan against the running app
 
@@ -54,7 +54,7 @@ testsprite run "$TEST_ID" --env local-dev
 
 A run takes its address from the environment: `run --local`, `run --local-host` and `run --target-url` were removed in CLI 0.18.0. Backend tests need a publicly deployed API environment.
 
-The CLI normally checks the listener before dispatch, waits for the verdict, and closes the tunnel on exit. `--skip-preflight` skips the listener check. An owned tunnel requests cancellation of its unfinished executions on Ctrl-C or timeout. `--no-wait` on an environment that requires an automatic tunnel is refused. A CLI-run loopback environment supports public access or username/password sign-in. [Cancelling a Run](/cli/core/cancelling-runs)
+The CLI checks that something listens on the port before it opens a tunnel, waits for the verdict, and closes the tunnel on exit. A dead port is refused with exit 5 and nothing is charged, so start the app first. An owned tunnel requests cancellation of its unfinished executions on Ctrl-C or timeout. `--no-wait` on an environment that requires an automatic tunnel is refused. A CLI-run loopback environment supports public access or username/password sign-in. [Cancelling a Run](/cli/core/cancelling-runs)
 
 ## Several tests
 

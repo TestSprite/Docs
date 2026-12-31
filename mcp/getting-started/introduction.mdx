@@ -4,6 +4,10 @@ description: "Get started with TestSprite MCP Server"
 icon: "book-open"
 ---
 
+import EndOfSupport from '/snippets/mcp-end-of-support.mdx';
+
+<EndOfSupport />
+
 <Frame>
 <iframe
   className="w-full aspect-video rounded-xl"
@@ -15,12 +19,11 @@ icon: "book-open"
 ></iframe>
 </Frame>
 
-TestSprite is the easiest AI software testing agent for fully autonomous testing.
-Our no-code AI completes testing cycles in **10-20** minutes, so you can ship with confidence without manual QA work.
+TestSprite is an AI software testing agent. It writes tests for your web app or API, runs them in the cloud, and reports what failed and why, so you can ship without manual QA work.
 
 TestSprite MCP Server is a
 <Tooltip tip="an open-source standard for connecting AI applications to external systems." cta="Learn more about MCP" href="https://modelcontextprotocol.io/">Model Context Protocol</Tooltip>
-integration that lets your IDE’s AI assistant orchestrate the entire TestSprite workflow directly from your editor.
+integration that puts TestSprite inside your IDE. Your AI assistant sets up a project, asks TestSprite for tests, runs them, reads the results and fixes your code, all from the chat.
 
 <Columns cols={3}>
   <Card title="Overview" icon="rectangle-list" href="overview">
@@ -30,9 +33,9 @@ integration that lets your IDE’s AI assistant orchestrate the entire TestSprit
   Get TestSprite MCP Server up and running
   </Card>
   <Card title="Run First MCP Test" icon="play" href="first-test">
-  Complete your first automated test in 10 minutes
+  Run your first automated test from your IDE
   </Card>
-  <Card title="Testing Workflow" icon="route" href="../concepts/workflow">
+  <Card title="Testing Workflow" icon="route" href="../concepts/test-type-lifecycle">
   Understand the complete testing workflow
   </Card>
   <Card title="Manage API Keys" icon="key" href="../../web-portal/admin/api-keys">

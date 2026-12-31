@@ -1,0 +1,162 @@
+---
+title: "Observability"
+description: "How TestSprite records what every test did and explains each failure."
+icon: "eye"
+---
+
+import EndOfSupport from '/snippets/mcp-end-of-support.mdx';
+
+<EndOfSupport />
+
+## Why Observability
+
+A failing test is only useful if it tells you what failed and why. TestSprite records what every test did and explains each failure, so you or your AI assistant can decide quickly whether the product or the test needs to change.
+
+## Observability Signals Collected
+
+Every test in every run produces a **result**. Your AI assistant reads it with `testsprite_read`; you can open the same result in the Portal.
+
+<Tabs>
+  <Tab title="Execution Evidence">
+    For each result TestSprite keeps:
+
+    - A video of the run
+    - Every step the test took, with a screenshot and a snapshot of the page
+    - The script the run executed
+  </Tab>
+  <Tab title="Structured Results">
+    Each result states:
+
+    - The verdict: passed, failed, blocked or cancelled
+    - The error and the step that failed
+    - The likely cause and a suggested fix
+  </Tab>
+  <Tab title="History">
+    Each test keeps its results across runs and environments, newest first, so you can see when it started failing and where.
+  </Tab>
+</Tabs>
+
+<Info>Results stay in your TestSprite project. To work with the evidence locally, ask your assistant to download a result; it is written to the folder you name.</Info>
+
+<CodeGroup>
+```javascript Failed results of a run
+testsprite_read({
+  resource: "result",
+  op: "list",
+  run_id: "run-id",
+  status: "failed"
+})
+```
+```javascript One result, in full
+testsprite_read({
+  resource: "result",
+  op: "get",
+  id: "result-id"
+})
+```
+```javascript Download the evidence
+testsprite_read({
+  resource: "result",
+  op: "get",
+  id: "result-id",
+  out_dir: ".testsprite/results/result-id",
+  failed_only: true
+})
+```
+</CodeGroup>
+
+## Failure Classification
+
+A failed test has one of a few root causes, and each has a different remedy:
+
+- **Product Bug:** the app does not do what the test verifies. Fix the code and rerun.
+- **Test Drift:** the app changed in a way that is not a bug, and the test no longer matches it. Ask the agent to update the test.
+- **Wrong Test:** the test checks something that is no longer the requirement. Ask the agent to change it.
+- **Environment Issue:** the app is not running or not reachable, or a test account cannot sign in. Such tests are reported as **blocked** with the reason, and a blocked test is not charged.
+
+<Info>The cause and suggested fix in each result are what your assistant uses to decide which of these it is looking at.</Info>
+
+## Flakiness Detection
+
+A test that passes and fails without any change to the app is flaky. The result history shows it:
+
+- The same test **toggling** between passed and failed across runs
+- Failures at **different steps** from run to run
+- Failures on one environment only
+
+```javascript
+testsprite_read({ resource: "result", op: "list", id: "test-id" })
+```
+
+<Info>For a flaky test, ask the agent to make it more stable and tell it what you observed.</Info>
+
+## End-to-End Repair Flow
+
+<Card>
+```mermaid
+flowchart LR
+    A[Run and Collect] --> B[Read the Result]
+    B --> C{Product or Test?}
+    C -->|Product| D[Fix Code]
+    C -->|Test| E[Ask the Agent]
+    D --> F[Rerun]
+    E --> F
+```
+</Card>
+
+- **Run and Collect**: Run the tests; each produces a result with its evidence
+- **Read the Result**: Your assistant reads the error, the failed step, the cause and the suggested fix
+- **Product or Test?**: Decide whether the app or the test is wrong
+- **Fix Code**: Your assistant fixes the product code in your IDE
+- **Ask the Agent**: For a wrong test, the agent proposes a corrected one and you apply it
+- **Rerun**: Run the same tests again to confirm
+
+## How This Connects to the Lifecycle
+
+Observability shows up at these stages of the lifecycle:
+- **Execute**: every run records evidence for every test
+- **Analyze**: results explain failures with a cause and a suggested fix
+- **Fix & Rerun**: product bugs are fixed in code, wrong tests by the agent
+
+<Card title="Test Types & Lifecycle" href="/mcp/concepts/test-type-lifecycle" icon="arrows-spin">
+  Learn more about test types and lifecycle stages
+</Card>
+
+## Using Observability with the MCP Tools
+
+- `testsprite_run` **runs the tests** and records a result for each one.
+- `testsprite_read` **reads results** and downloads their evidence.
+- `testsprite_agent` **changes a test** when the test itself is wrong.
+
+<Columns cols={2}>
+  <Card title="MCP Tools Reference" href="/mcp/core/tools">
+    Explore TestSprite MCP tools and parameters
+  </Card>
+  <Card title="Key Terms" href="/mcp/concepts/key-terms">
+    Learn essential TestSprite concepts
+  </Card>
+</Columns>
+
+## Best Practices
+
+<AccordionGroup>
+  <Accordion title="Give the app stable handles">
+    Roles, labels and test IDs that stay the same across redesigns mean fewer drifted tests.
+  </Accordion>
+  <Accordion title="Make state explicit">
+    Use dedicated test accounts and known data so a test starts from the same state every time.
+  </Accordion>
+  <Accordion title="Read the result before rerunning">
+    A rerun costs credits. The result usually already says whether the product or the test is wrong.
+  </Accordion>
+  <Accordion title="Say what the feature should do">
+    Attach the PRD or acceptance criteria when you ask for tests, so they verify the requirement and not just today's behavior.
+  </Accordion>
+</AccordionGroup>
+
+## What You'll See in Reports
+
+- A **verdict** for every test in the run, with a summary count
+- The **error and failed step** for each failure, with the likely cause and a suggested fix
+- **Video and step screenshots** for the run
+- A **link to the Portal** (`portalUrl`) for the run

@@ -33,4 +33,4 @@ testsprite result list --run "$RUN_ID" --status cancelled
 
 When this invocation opened a tunnel, Ctrl-C or a timeout normally requests cancellation of its unfinished executions before it closes the tunnel. Check the printed cleanup result. If cancellation could not be confirmed, `run cancel` can retry it. `run wait` cannot reopen a closed tunnel.
 
-`--no-cancel-on-interrupt` opts out of that cancellation. The unfinished execution remains billable and loses access to the app once its tunnel closes. If you borrow a tunnel with `--tunnel-client`, its owner keeps it open when you interrupt the waiting command. [Testing Local Apps](/cli/core/local-apps)
+This cancellation cannot be turned off: an execution that outlives its tunnel can no longer reach the app. If you borrow a tunnel with `--tunnel-client`, its owner keeps it open when you interrupt the waiting command. [Testing Local Apps](/cli/core/local-apps)

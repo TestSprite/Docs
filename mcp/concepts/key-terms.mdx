@@ -3,115 +3,124 @@ title: "Key Terms"
 description: "Essential TestSprite concepts explained simply."
 ---
 
-## Generate & Regenerate
+import EndOfSupport from '/snippets/mcp-end-of-support.mdx';
 
-These actions control how TestSprite creates and updates your test suite. <kbd>Generate</kbd> creates new tests for the first time, while <kbd>Regenerate</kbd> recreates existing tests from scratch when your application or requirements change significantly.
+<EndOfSupport />
 
-### Generate
-Create tests for the **first time** based on your PRD and project.
+## Project, Environment & Account
 
- <Frame>
-  <img src="../../images/term-generate.png"  alt="generate" />
-</Frame>
-<br />
+These three describe **what** you test, **where** it runs and **who** the tests sign in as. You set them up once.
+
+| Term | What it is |
+| :--- | :--- |
+| **Project** | The home of the tests for one application. A project is either `frontend` (tests drive a real browser) or `backend` (tests call your API). |
+| **Environment** | A named address for your app, such as `staging`, `production` or `local`. Every run goes to one environment. Each project has a default environment that runs use when you don't name one. |
+| **Account** | A named login your tests sign in as, such as `main` or `admin`. An account has its own credentials on each environment, so one test works everywhere. |
+
 <Tabs>
   <Tab title="Example prompt">
-    Use this prompt to get started with testing your project:
-
     ```text
-    Help me test this project with TestSprite.
+    Create a TestSprite frontend project called "Checkout" with a staging environment at https://staging.example.com
     ```
   </Tab>
-  <Tab title="When to use">
-    Use <kbd>Generate</kbd> when you need to create tests for the first time:
-
-    - Starting with a new project
-    - Adding tests to an existing project without tests
-    - Creating initial test coverage
-  </Tab>
   <Tab title="What happens">
-    <kbd>Generate</kbd> follows this workflow:
+    Your AI assistant creates the project, then the environment:
 
-    1. Analyzes your code
-    2. Creates test plans
-    3. Generates test files
-    4. Executes the tests
+    ```javascript
+    testsprite_project({ action: "create", type: "frontend", name: "Checkout" })
+    testsprite_env({ action: "create", name: "staging", url: "https://staging.example.com" })
+    ```
   </Tab>
 </Tabs>
 
+<Info>An environment can point at an app on your own machine, for example `http://localhost:5173`. Runs reach it through a secure tunnel that opens automatically.</Info>
 
-### Regenerate
-**Recreate tests** from scratch based on updated PRD and code.
+## The Agent Conversation
 
- <Frame>
-  <img src="../../images/term-regenerate.png"  alt="regenerate" />
-</Frame>
-<br />
+Working with the agent is a conversation. Your AI assistant carries it for you through the `testsprite_agent` tool.
+
+| Step | What it means |
+| :--- | :--- |
+| **Plan** | Ask the agent for tests. You can attach documents (a PRD, a ticket, an API spec) and your code change. |
+| **Reply** | Answer a question from the agent, or ask for more. |
+| **Apply** | Accept what the agent proposed. Applying a test plan saves the tests; applying a proposed run starts it. |
+| **Reject** | Turn the proposal down and say what to change. The agent revises it. |
+
 <Tabs>
-  <Tab title="Example prompt">
-    Use this prompt to regenerate tests after significant changes:
-
-    ```text
-    Regenerate tests for the updated checkout flow.
+  <Tab title="Example">
+    ```javascript
+    testsprite_agent({
+      action: "plan",
+      request: "Verify that a guest can complete checkout",
+      diff: true
+    })
+    ```
+    ```javascript
+    testsprite_agent({ action: "apply" })
     ```
   </Tab>
-  <Tab title="When to use">
-    Use <kbd>Regenerate</kbd> when you need to recreate tests from scratch:
-
-    - Your app changed significantly (new features, refactored flows)
-    - Test plans need updating to match new requirements
-    - You want fresh test coverage reflecting current state
-  </Tab>
-  <Tab title="What happens">
-    <kbd>Regenerate</kbd> follows this workflow:
-
-    1. Re-analyzes your code
-    2. Updates test plans
-    3. Generates new test files
-    4. Executes the new tests
+  <Tab title="Good to know">
+    - The agent may ask a few multiple-choice questions before it plans. Your assistant shows them to you and sends your answers.
+    - You can apply part of a plan and leave the rest out.
+    - Your coding assistant never edits a test itself. It asks the agent, runs tests, reads results and fixes your product code.
   </Tab>
 </Tabs>
 
-<Card title="Regenerate Tests" href="/mcp/core/regenerate-tests" icon= "repeat">
-  Learn more about how to regenerate tests from scratch
-</Card>
+## Test Plan
+
+The **list of tests the agent proposes** in answer to your request. Nothing is saved until you apply it.
+
+<Tabs>
+  <Tab title="Contains">
+    A <kbd>Test Plan</kbd> includes, for each proposed test:
+
+    - A title that says what it verifies
+    - The steps it takes and what it checks, when you ask to see the steps
+  </Tab>
+  <Tab title="What you can do with it">
+    - **Apply** it to save every test
+    - **Apply only some** tests, or all but a few
+    - **Reject** it with what to change
+  </Tab>
+</Tabs>
+
+## Test & Test List
+
+A **test** is one saved check, such as "a guest can complete checkout". Tests live in your project; they are not files in your repository.
+
+A **test list** is a named group of tests, such as a smoke suite, that you run or schedule as one. A list can include tests from several projects.
 
 ## Run & Rerun
 
-These actions control how TestSprite executes your tests. <kbd>Run</kbd> executes newly generated tests for the first time, while <kbd>Rerun</kbd> executes previously generated tests again without regenerating them.
+A **run** executes tests against one environment. <kbd>Run</kbd> and <kbd>Rerun</kbd> are the same action: a rerun is a run of tests that have run before, usually after you fixed something.
 
 ### Run
-**Execute newly generated tests** for the first time.
-
- <Frame>
-  <img src="../../images/term-run.png"  alt="run" />
-</Frame>
-<br />
+**Execute tests** against an environment.
 
 <Tabs>
+  <Tab title="Example prompt">
+    ```text
+    Run all TestSprite tests for this project on staging.
+    ```
+  </Tab>
   <Tab title="When to use">
-    Use <kbd>Run</kbd> when executing tests for the first time:
+    Use <kbd>Run</kbd>:
 
-    - After generating tests
-    - Initial validation of your application
-    - First-time test execution
+    - After applying a test plan
+    - Before merging or releasing
+    - Against a different environment
   </Tab>
   <Tab title="What happens">
     <kbd>Run</kbd> follows this workflow:
 
-    1. Executes generated test files
-    2. Collects results and artifacts
-    3. Generates test reports
+    1. The selected tests start: a whole project, named tests, or a test list
+    2. Your assistant follows the run until it finishes
+    3. You get a summary and a result for every test
   </Tab>
 </Tabs>
 
 ### Rerun
-Execute **previously generated tests** again without changing them.
-
- <Frame>
-  <img src="../../images/term-rerun.png"  alt="rerun" />
-</Frame>
-<br />
+Execute **existing tests** again without changing them.
 
 <Tabs>
   <Tab title="Example prompt">
@@ -125,15 +134,15 @@ Execute **previously generated tests** again without changing them.
     Use <kbd>Rerun</kbd> when executing existing tests again:
 
     - Validating fixes you just applied
-    - Confirming tests pass after app restart
-    - Quick smoke check with existing tests
+    - Confirming tests pass after a deploy
+    - A quick smoke check
   </Tab>
   <Tab title="What happens">
     <kbd>Rerun</kbd> follows this workflow:
 
-    1. Uses existing test files (no regeneration)
-    2. Runs them against current app state
-    3. Reports updated results
+    1. The same saved tests start again
+    2. They run against the current state of your app
+    3. Each test gets a new result; earlier results are kept
   </Tab>
 </Tabs>
 
@@ -141,158 +150,45 @@ Execute **previously generated tests** again without changing them.
   Learn more about how to rerun existing tests
 </Card>
 
-## Healing
+## Result
 
-Automatic or semi-automatic **fixes to brittle tests that fail due to non-functional changes** (not real bugs), making tests robust without masking actual product issues.
+The **outcome of one test in one run**: passed, failed, blocked or cancelled. A result carries the error, the likely cause and a suggested fix, every step, and a video. Each test keeps the history of its results.
 
-<Card>
-```mermaid
-flowchart LR
-    A[Detect] --> B[Classify]
-    B --> C[Propose Fix]
-    C --> D[Apply]
-    D --> E[Verify]
+<Tabs>
+  <Tab title="Example prompt">
+    ```text
+    Show me why the checkout test failed and fix it.
+    ```
+  </Tab>
+  <Tab title="What happens">
+    Your assistant reads the result and, if you want the evidence on disk, downloads it:
+
+    ```javascript
+    testsprite_read({
+      resource: "result",
+      op: "get",
+      id: "result-id",
+      out_dir: ".testsprite/results/result-id"
+    })
+    ```
+  </Tab>
+</Tabs>
+
+## Schedule
+
+A rule that **runs a project or a test list automatically**, for example every night at 03:00. Schedules can email your team and can be paused. Every scheduled run is billed like any other run.
+
+<Card title="Test Running & Monitoring" href="/mcp/core/continuous-monitoring" icon="chart-pie">
+  Learn how to schedule tests
+</Card>
+
+## Credits
+
+What running tests costs. Reading results, listing tests and previewing a run are free. Ask for a preview before a large run to see the estimated credits, and check your balance at any time:
+
+```javascript
+testsprite_read({ resource: "usage" })
 ```
-</Card>
-
-<Tabs>
-  <Tab title="Common healing scenarios">
-    <kbd>Healing</kbd> addresses these common test fragility issues:
-
-    - **UI Selectors:** Updates when element IDs/classes change (e.g., `#login-btn` → `[data-testid="login"]`)
-    - **Timing Issues:** Adjusts waits for slow-loading components or animations
-    - **Test Data:** Updates fixtures when data schemas change
-    - **Environment:** Corrects port mismatches, missing credentials, or configuration issues
-    - **API Contracts:** Tightens schema assertions to match actual API responses
-  </Tab>
-  <Tab title="How it works">
-    When a test fails for reasons that look like fragility (not a product bug), TestSprite proposes a fix and verifies it works. Low-risk fixes apply automatically; larger changes ask for approval.
-  </Tab>
-    <Tab title="Example">
-    Here's an example of how healing works:
-
-    ```
-    Test failed: Login button reference outdated
-    Healing: Updated test to match the new login element
-    Status: Auto-applied, test now passing
-    ```
-  </Tab>
-</Tabs>
-
-### What Healing Is vs. What It's Not
-
-Understanding the difference between healing and masking bugs is crucial. Healing only fixes test fragility caused by non-functional changes, never real product issues.
-
-| What Healing is Not | What Healing Is |
-| :--- | :--- |
-| <Icon icon="x" size={16} color="#ef4444" /> Masking real product bugs | <Icon icon="check" size={16} color="#22c55e" /> Making tests resilient to non-functional code changes |
-| <Icon icon="x" size={16} color="#ef4444" /> Making tests pass when they should fail | <Icon icon="check" size={16} color="#22c55e" /> Reducing test maintenance busywork |
-
-## Test Scope
-
-Defines **which parts of your codebase** TestSprite will analyze and test.
-
- <Frame>
-  <img src="../../images/scope_setup.png"  alt="scope" />
-</Frame>
-
-TestSprite offers two scope options to balance between comprehensive coverage and speed. Choose based on your testing needs and development workflow.
-
-| Features | Codebase | Code Diff |
-| :--- | :--- | :--- |
-| What it tests | Tests the entire project | Tests only changed files/features (based on git diff) |
-| Use cases | New projects, major releases, comprehensive audits | Feature branches, incremental development, quick validation |
-| Speed | Takes longer | Fast feedback |
-| Coverage | Full coverage | Recent changes only |
-
-<Info>Set the scope in the bootstrapping page when you call the `testsprite_bootstrap` tool. </Info>
-
-<Card title="MCP Tools Reference" href="/mcp/core/tools" icon="wrench">
-  Learn more about TestSprite MCP tools and commands
-</Card>
-
-## PRD & Normalized PRD
-
-TestSprite uses Product Requirements Documents (PRD) to understand your project and generate appropriate tests. While you can provide PRDs in any format, TestSprite converts them into a standardized Normalized PRD format for consistent test generation.
-
-### PRD (Product Requirements Document)
-Your **original documentation** describing what your product should do.
-
- <Frame>
-  <img src="../../images/term-prd.png"  alt="prd" />
-</Frame>
-
-**Can be:**
-- Informal notes or README
-- Formal specification documents
-- Jira tickets or user stories
-- Design docs or wikis
-
-### Normalized PRD
-TestSprite's **standardized Product Requirements Document format** that ensures consistent and smooth test generation regardless of your original PRD style.
-
- <Frame>
-  <img src="../../images/term-normalized.png"  alt="normalized" />
-</Frame>
-
-<Tabs>
-  <Tab title="What's in it">
-    The <kbd>Normalized PRD</kbd> contains structured information:
-
-    - Product overview and goals
-    - Core features with acceptance criteria
-    - User flows and validation rules
-    - Technical context from code analysis
-  </Tab>
-  <Tab title="Why it matters">
-    Understanding why <kbd>Normalized PRD</kbd> exists:
-
-    - Your PRD might be in any format
-    - TestSprite converts it to a structured format
-    - This normalized PRD drives test plan generation
-  </Tab>
-</Tabs>
-
-<Tip>TestSprite **invented** this format to make test generation predictable across any project type.</Tip>
-
-<Card title="Create Tests for New Projects" href="/mcp/core/create-tests-new-project" icon="bars-progress">
-  Learn how to create tests using PRD and Normalized PRD
-</Card>
-
-## Test Plan
-
-A **structured list** of test cases generated by TestSprite based on your normalized PRD and code analysis.
-
- <Frame>
-  <img src="../../images/term-testplan.png"  alt="plan" />
-</Frame>
-
-<Tabs>
-  <Tab title="Example">
-    Here's an example of a test plan entry:
-
-    ```json expandable
-    {
-      "id": "TC001",
-      "title": "Login with valid credentials",
-      "category": "functional",
-      "priority": "High",
-      "steps": [...]
-    }
-    ```
-  </Tab>
-  <Tab title="Contains">
-    A <kbd>Test Plan</kbd> typically includes:
-
-    - Test case IDs (TC001, TC002, etc.)
-    - Descriptions and steps
-    - Categories (functional, security, UI, etc.)
-    - Priorities (High, Medium, Low)
-    - Expected outcomes
-  </Tab>
-</Tabs>
-
-<Info>Plans are saved as `frontend_test_plan.json` or `backend_test_plan.json`.</Info>
 
 ## Where to Learn More
 
@@ -300,14 +196,13 @@ A **structured list** of test cases generated by TestSprite based on your normal
   <Card title="Test Types & Lifecycle" href="/mcp/concepts/test-type-lifecycle">
     Understand what we test and when
   </Card>
-  <Card title="Healing & Observability" href="/mcp/concepts/healing-observability">
-    Deep dive into auto-healing
+  <Card title="Observability" href="/mcp/concepts/observability">
+    Deep dive into results and evidence
   </Card>
   <Card title="MCP Tools Reference" href="/mcp/core/tools">
-    Technical tool parameters
+    Every tool and its parameters
   </Card>
   <Card title="Create Tests for New Change" href="/mcp/core/create-tests-new-feature">
-    Practical diff-scope usage
+    Tests for the change you just made
   </Card>
 </Columns>
-

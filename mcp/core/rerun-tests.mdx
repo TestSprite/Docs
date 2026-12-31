@@ -1,10 +1,14 @@
 ---
 title: "Rerun Existing Tests"
-description: "Execute previously generated tests to validate your application."
+description: "Run the tests your project already has to validate your application."
 icon: "forward"
 ---
 
-Sometimes you just want to rerun the same tests as the previous run—maybe to double-check after a bug fix.
+import EndOfSupport from '/snippets/mcp-end-of-support.mdx';
+
+<EndOfSupport />
+
+Sometimes you just want to run the same tests again, without asking for anything to be written or changed.
 
 <Tip>
 This is useful after you fix a bug or change code and want to confirm nothing is broken.
@@ -12,29 +16,76 @@ This is useful after you fix a bug or change code and want to confirm nothing is
 
 <Tabs>
   <Tab title="Rerun All Tests">
-   <Frame>
-  <img src="../../images/rerun-all.png"  alt="prd" />
-</Frame>
-    In your coding IDE, simply type:  
+    In your coding IDE, simply type:
 
     ```text Example Prompt
     Help me rerun all the tests with TestSprite.
     ```
 
-    TestSprite will automatically detect your existing project test suite and execute all of the tests again with the `testsprite_generate_code_and_execute` tool (with an existing test plan, no re-planning happens). You'll see updated results directly in **your IDE** or **TestSprite dashboard**.
+    The AI calls `testsprite_run` for the whole project. Every saved test runs again as it is; nothing is re-planned.
+
+    <CodeGroup>
+    ```json Tool Call
+    {
+      "action": "start",
+      "project_id": "your-project-id"
+    }
+    ```
+
+    ```json On another environment
+    {
+      "action": "start",
+      "project_id": "your-project-id",
+      "env": "staging"
+    }
+    ```
+    </CodeGroup>
+
+    You'll see the verdict for each test in **your IDE**, with a link to the run in the **TestSprite Web Portal**. If the run is still going when the call returns, the assistant follows it with `testsprite_wait` until it finishes.
   </Tab>
-  
+
   <Tab title="Rerun Subset of Tests">
-    TestSprite gives you the flexibility to rerun only **a subset of your tests** instead of executing the entire suite. This is useful when you want to quickly validate specific scenarios without waiting for every test to finish.
+    You can rerun only **a subset of your tests** instead of the entire suite, to validate specific scenarios without waiting for every test to finish.
 
-       <Frame>
-  <img src="../../images/rerun-subset.png"  alt="prd" />
-</Frame>
-
-    You can annotate the tests you want to rerun, and your AI assistant will pass their IDs to `testsprite_generate_code_and_execute` through the `testIds` parameter. For example, to re-run only the 1st, 3rd, and 12th tests:
+    Name the tests you want, by title or by the ones that failed last time:
 
     ```text Example Prompt
-    Help me rerun the 1, 3 and 12th tests with TestSprite.
+    Help me rerun the checkout and coupon tests with TestSprite.
     ```
+
+    ```text Example Prompt
+    Rerun the tests that failed in the last run.
+    ```
+
+    The assistant looks up their IDs (`testsprite_read` with `{ "resource": "test", "op": "list" }`) and passes them to `testsprite_run`:
+
+    <CodeGroup>
+    ```json By test ID
+    {
+      "action": "start",
+      "test_ids": ["test_…", "test_…", "test_…"]
+    }
+    ```
+
+    ```json By name
+    {
+      "action": "start",
+      "project_id": "your-project-id",
+      "filter": "checkout"
+    }
+    ```
+
+    ```json A saved test list
+    {
+      "action": "start",
+      "testlist_id": "your-list-id"
+    }
+    ```
+    </CodeGroup>
+
+    - **`filter`** runs the project's tests whose name contains the text.
+    - **A test list** is a group of tests you saved once and can run again by name. Ask your assistant to "create a TestSprite test list called smoke with these tests".
   </Tab>
 </Tabs>
+
+<Note>Not sure what a run will cost? Ask for a preview first. With `"dry_run": true`, `testsprite_run` reports which tests would start, where, and the estimated credits, without starting or charging anything.</Note>

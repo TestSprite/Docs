@@ -1,78 +1,114 @@
 ---
 title: "Regenerate Tests"
-description: "Regenerate test suites for existing projects to update coverage."
+description: "Bring a project's tests back in line with your application after it changes."
 icon: "repeat"
 ---
 
-There are two different ways to regenerate tests depending on whether you want to update just a few cases or start over completely.
+import EndOfSupport from '/snippets/mcp-end-of-support.mdx';
+
+<EndOfSupport />
+
+When your application changes, tests written for the earlier version start to fail for reasons that are not bugs. There are two ways to regenerate them, depending on whether a few tests drifted or the whole suite no longer fits.
 
 <Tabs>
   <Tab title="Regenerate Subset of Test Cases">
-    <Frame>
-      <img src="../../images/test-plan.png"  alt="plan" />
-    </Frame>
-    
     <Steps>
-      <Step title="Open your TestSprite test plan file">
-        Open your TestSprite test plan file (e.g. `testsprite_frontend_test_plan.json`).
-      </Step>
-      
-      <Step title="Edit the test case description">
-        Find the test case you want to change, edit the descriptionand, and save the file ( <Tooltip tip="Cmd/Ctrl + S"><kbd>⌘S</kbd></Tooltip> ). For example:
+      <Step title="Tell your assistant which tests broke and why">
+        Describe the tests and what changed in the app. Ask it to separate stale tests from real bugs:
 
-        ```md Before/After Example
-        Before: Verify user can log in with valid email and password
-        After: Verify user can log in with email 'example@gmail.com', password 'xxxxxx'
-        ```
-      </Step>
-      
-      <Step title="Prompt in your IDE">
         ```text Example Prompt
-         Rerun the Xth test for me using testsprite_generate_code_and_execute
+        The checkout tests fail since the redesign. Fix the tests with TestSprite,
+        and report anything that is a real bug.
         ```
       </Step>
-      
-      <Step title="TestSprite runs the updated tests">
-        TestSprite will detect your change, update the relevant test code, and run the updated tests automatically.
+
+      <Step title="The assistant asks TestSprite's agent">
+        The AI calls `testsprite_agent`. Attaching your code change with `diff` shows the agent exactly what moved:
+
+        ```json Tool Call
+        {
+          "action": "plan",
+          "request": "The checkout tests fail since the redesign; fix the tests, report real bugs",
+          "diff": true
+        }
+        ```
+      </Step>
+
+      <Step title="Review and apply the plan">
+        The agent looks at the app as it is now and proposes updated versions of the affected tests. It also tells you which failures look like genuine bugs in the app instead of stale tests. Apply the plan to save the updated tests, or reject it with what to change:
+
+        <CodeGroup>
+        ```json Apply
+        {
+          "action": "apply"
+        }
+        ```
+
+        ```json Reject with feedback
+        {
+          "action": "reject",
+          "reason": "The shipping step is optional for digital products; keep a test without it"
+        }
+        ```
+        </CodeGroup>
+      </Step>
+
+      <Step title="Run the updated tests">
+        The AI calls `testsprite_run` with the IDs of the updated tests:
+
+        ```json Tool Call
+        {
+          "action": "start",
+          "test_ids": ["test_…", "test_…"]
+        }
+        ```
       </Step>
     </Steps>
 
     <Info>
-    **Key Point:** You only need to change the description in the plan. TestSprite handles the rest.
+    **Key Point:** You only describe what changed. The agent rewrites the steps, and the rest of the suite is left alone.
     </Info>
   </Tab>
-  
+
   <Tab title="Regenerate Entire Project">
-    If you want a clean start or have made major changes:
+    If your application has changed so much that most of the suite no longer matches:
 
     <Steps>
-      <Step title="Delete the testsprite_tests folder">
-        Delete the `testsprite_tests` folder in your project.
-        
-        <Frame>
-        <img src="../../images/delete-project.png"  alt="delete" />
-        </Frame>
-
-        <Info>
-        This ensures no outdated files remain.
-        </Info>
-      </Step>
-      
-      <Step title="Prompt in your IDE">
-        In your IDE, type again:
+      <Step title="Ask for a fresh suite">
+        Tell your assistant what the app looks like now, and attach an up-to-date PRD or spec if you have one:
 
         ```text Example Prompt
-        Help me test this project with TestSprite
+        The app was rebuilt. Replace the TestSprite tests in this project with a
+        suite that matches docs/prd.md.
+        ```
+
+        The AI calls `testsprite_agent`:
+
+        ```json Tool Call
+        {
+          "action": "plan",
+          "request": "The app was rebuilt. Replace the existing tests with a suite that covers the product as described in the attached PRD",
+          "files": ["docs/prd.md"]
+        }
         ```
       </Step>
-      
-      <Step title="TestSprite generates new tests">
-        TestSprite will generate a brand new test plan and test code for the whole project.
+
+      <Step title="Review and apply the plan">
+        The plan lists the tests the agent would add, change and remove. Read it carefully before applying: it replaces tests you have today.
+      </Step>
+
+      <Step title="Run the project">
+        ```json Tool Call
+        {
+          "action": "start",
+          "project_id": "your-project-id"
+        }
+        ```
       </Step>
     </Steps>
 
     <Warning>
-    **When to use this:** If your project has changed a lot and the old test plan no longer matches well.
+    **When to use this:** only when the project has changed a lot and the existing tests no longer match. For anything smaller, regenerate the affected tests and keep the history of the rest.
     </Warning>
   </Tab>
 </Tabs>

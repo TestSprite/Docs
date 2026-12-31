@@ -60,12 +60,12 @@ The CLI checks `TESTSPRITE_API_KEY` before the active profile's `api_key`.
 
 The per-request limit defaults to 120 seconds. Pass `--request-timeout 30` or set `TESTSPRITE_REQUEST_TIMEOUT_MS=30000` for a 30-second limit. The CLI separately applies `--timeout` to the whole wait on `run --wait`, `run wait` and `ci run`.
 
-## The dashboard link
+## The Portal link
 
-The CLI prints a dashboard link when the server supplies one. In JSON, read the optional `dashboardUrl` from the run receipt. To get the run IDs even when there is no link:
+The CLI prints a Portal link as `portalUrl` when the server supplies one. In JSON, read the optional `portalUrl` from the run receipt. To get the run IDs even when there is no link:
 
 ```bash
-jq -r '.runs[] | [.runId, (.dashboardUrl // "")] | @tsv' launch.json
+jq -r '.runs[] | [.runId, (.portalUrl // "")] | @tsv' launch.json
 ```
 
 Create `launch.json` using the launch example in [Output & Scripting](/cli/reference/output-and-scripting).

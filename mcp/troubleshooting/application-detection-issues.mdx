@@ -1,33 +1,45 @@
 ---
 title: "Application Detection Issues"
-description: "Solutions to application detection problems with TestSprite MCP Server."
+description: "Solutions for when TestSprite cannot reach or sign in to your application."
 icon: "tablet-screen-button"
 ---
 
+import EndOfSupport from '/snippets/mcp-end-of-support.mdx';
+
+<EndOfSupport />
+
 ## "Application not accessible" Error
 
-If you experience issues where **TestSprite can't access your running application**, please follow the solution below:
+TestSprite opens your application at the URL saved on the **environment** a run uses. If a run reports that **TestSprite can't access your running application**, the cause is almost always one of three things: the environment's URL is wrong, the app is not running at that address, or the app needs a sign-in that TestSprite does not have.
 
 <Steps>
   <Step title="Diagnostic checks">
-    Check if application is running
-    ```bash
-    curl http://localhost:3000
-    curl http://localhost:8000
+    Ask your AI assistant which address the run used:
+
+    ```text icon="message"
+    Show me the environments of this TestSprite project.
     ```
-    Check which ports are in use
-    ```bash
-    lsof -i :3000
-    lsof -i :8000
+
+    ```json testsprite_read
+    { "resource": "environment", "op": "list" }
     ```
-    Check firewall settings (Linux)
+
+    Each environment lists its URL and the accounts tests sign in with. Then check that the app answers at that URL from your machine:
+
     ```bash
-    sudo ufw status
+    curl -I http://localhost:5173
     ```
-    <Info>**For macOS:** Go to System `Preferences > Security & Privacy > Firewall` to check firewall settings.</Info>
+
+    For an app on your machine, also check which process holds the port:
+
+    ```bash
+    lsof -i :5173
+    ```
   </Step>
 
   <Step title="Ensure application is running">
+    An environment whose URL is on `localhost` reaches the app on **your machine** through a secure tunnel that opens automatically when the run starts. The app must be running, on the port in the environment's URL, for as long as the run lasts.
+
     <Tabs>
       <Tab title="Frontend Applications">
         ```bash
@@ -36,7 +48,7 @@ If you experience issues where **TestSprite can't access your running applicatio
         yarn dev
         ```
       </Tab>
-      
+
       <Tab title="Backend Applications">
         ```bash
         npm run server
@@ -45,32 +57,78 @@ If you experience issues where **TestSprite can't access your running applicatio
         ```
       </Tab>
     </Tabs>
+
+    <Info>Keep your IDE open while a run against a local environment is in progress. The tunnel closes when the MCP server stops.</Info>
   </Step>
 
   <Step title="Check port configuration">
-    Find actual port
+    Find the port your app actually listens on. Dev servers often move to the next free port when their usual one is taken.
+
     ```bash
-    netstat -tulpn | grep LISTEN
+    lsof -iTCP -sTCP:LISTEN -P | grep node
     ```
-    Update bootstrap call
-    ```bash expandable
-    testsprite_bootstrap ({
-      localPort: 3000,  // Use actual port
-      type: "frontend",
-      projectPath: "/path/to/project",
-      testScope: "codebase"
-    })
+
+    If it differs from the environment's URL, ask your assistant to update the environment:
+
+    ```text icon="message"
+    Point the local-dev environment at http://localhost:3001.
     ```
+
+    ```json testsprite_env
+    { "action": "update", "name": "local-dev", "url": "http://localhost:3001" }
+    ```
+
+    A local URL needs an explicit port, for example `http://localhost:5173`.
   </Step>
 
   <Step title="Check for port conflicts">
-    Kill conflicting processes
+    If another process holds the port your app expects, stop it:
+
     ```bash
-    lsof -ti:3000 | xargs kill -9
+    lsof -ti:5173 | xargs kill -9
     ```
-    Use different port
+
+    Or start the app on a different port, and update the environment's URL to match:
+
     ```bash
     PORT=3001 npm start
     ```
   </Step>
+
+  <Step title="Check the sign-in account">
+    If the app loads but tests stop at the login page, the environment has no account or its credentials are out of date. List the accounts:
+
+    ```json testsprite_read
+    { "resource": "account", "op": "list" }
+    ```
+
+    Then ask your assistant to add or update one. The password is read from a file, so it never appears in the chat:
+
+    ```json testsprite_account
+    {
+      "action": "create",
+      "account": "main",
+      "env": "local-dev",
+      "username": "qa@example.com",
+      "password_file": "./.secrets/qa-password.txt"
+    }
+    ```
+  </Step>
 </Steps>
+
+## Runs from the Portal or a schedule are blocked
+
+Runs started from the Portal and scheduled runs execute entirely in the cloud, so they cannot reach an environment on `localhost`. Those tests are reported as `blocked` and are not charged.
+
+Give the project an environment with a public URL, and make it the default:
+
+```json testsprite_env
+{
+  "action": "create",
+  "name": "staging",
+  "url": "https://staging.example.com",
+  "set_default": true
+}
+```
+
+You can still run against your machine from the IDE by naming the local environment on the run, for example `"env": "local-dev"`.

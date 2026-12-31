@@ -4,87 +4,99 @@ description: "Expand test coverage by adding additional tests to your existing p
 icon: "circle-plus"
 ---
 
-Manually add new test cases to your TestSprite test plan file. TestSprite will generate executable test code for these new cases.
+import EndOfSupport from '/snippets/mcp-end-of-support.mdx';
 
-<Tip>Useful for importing tests from other sources or creating custom scenarios.</Tip>
+<EndOfSupport />
+
+Add tests to a project at any time by describing them to your AI assistant. TestSprite's agent turns your description into runnable tests and adds them to the tests the project already has.
+
+<Tip>Useful for scenarios the first suite missed, custom edge cases, and test cases you already have written down somewhere else.</Tip>
 
 <Steps>
-  <Step title="Open the TestSprite test plan file">
-    Open the TestSprite test plan file (e.g.`testsprite_frontend_test_plan.json`).
-    
-    <Frame>
-    <img src="../../images/frontend-json.png"  alt="plan" />
-    </Frame>
-  </Step>
-  
-  <Step title="Add new test cases">
-    Append new test cases at the end, following the **same format** as the existing ones. If you have test cases from **another tool or platform**, paste them in and make sure they follow **the same style**.
-    <Note>You can also use AI IDEs like Cursor or Trae to help reformat them to match TestSprite's standard.</Note>
-
-    ```json Expandable Test Case Example expandable
-    ### New Test Case
-    {
-      "id": "TC013",
-      "title": "Admin Dashboard User and Category Management",
-      "description": "Verify that admin users can create, edit, and delete categories and manage user roles and content moderation from the admin dashboard with immediate effect.",
-      "category": "functional",
-      "priority": "High",
-      "steps": [
-        {
-          "type": "action",
-          "description": "Login as admin user"
-        },
-        {
-          "type": "action",
-          "description": "Navigate to the admin dashboard"
-        },
-        {
-          "type": "action",
-          "description": "Create a new forum category"
-        },
-        {
-          "type": "assertion",
-          "description": "New category appears in the category list"
-        },
-        {
-          "type": "action",
-          "description": "Edit an existing category's name or description"
-        },
-        {
-          "type": "assertion",
-          "description": "Edits are saved and reflected in the UI"
-        },
-        {
-          "type": "action",
-          "description": "Delete a category"
-        },
-        {
-          "type": "assertion",
-          "description": "Category is removed and related threads are handled appropriately"
-        },
-        {
-          "type": "action",
-          "description": "Change a user's role from user to moderator"
-        },
-        {
-          "type": "assertion",
-          "description": "Role changes take effect immediately and permissions update"
-        }
-      ]
-    }
-    ```
-  </Step>
-  
-  <Step title="Prompt your IDE">
-    Once added, prompt your IDE:
+  <Step title="Describe the tests you want">
+    Tell your assistant what to cover, in plain language:
 
     ```text Example Prompt
-    Rerun the xth test for me using testsprite_generate_code_and_execute
+    Add TestSprite tests for the admin dashboard: an admin can create, edit and
+    delete a category, and can change a user's role to moderator.
+    ```
+
+    If you have the cases written down (a QA checklist, a ticket, cases from another tool), save them in a file and mention it. The format does not matter; plain text or Markdown is fine.
+
+    ```text Example Prompt
+    Add the test cases in docs/admin-test-cases.md to my TestSprite project.
     ```
   </Step>
-  
-  <Step title="TestSprite generates test code">
-    TestSprite will run the `generate_code_execute` tool again, generate test code for your new cases, and add them to your project and your TestSprite account.
+
+  <Step title="The assistant asks TestSprite's agent">
+    The AI calls `testsprite_agent` with your request and any documents attached:
+
+    <CodeGroup>
+    ```json From a description
+    {
+      "action": "plan",
+      "request": "Add tests for the admin dashboard: an admin can create, edit and delete a category, and can change a user's role to moderator",
+      "steps": true
+    }
+    ```
+
+    ```json From a file of cases
+    {
+      "action": "plan",
+      "request": "Add the test cases in the attached document",
+      "files": ["docs/admin-test-cases.md"],
+      "steps": true
+    }
+    ```
+    </CodeGroup>
+
+    The agent comes back with a plan of the tests it would add. `steps: true` shows each one step by step.
+  </Step>
+
+  <Step title="Review and apply the plan">
+    Check the proposed tests, then tell the assistant to apply the plan, or what to change.
+
+    <CodeGroup>
+    ```json Apply
+    {
+      "action": "apply"
+    }
+    ```
+
+    ```json Leave some out
+    {
+      "action": "apply",
+      "exclude": ["4"]
+    }
+    ```
+
+    ```json Ask for changes
+    {
+      "action": "reject",
+      "reason": "The role test should also confirm the moderator can now delete a thread"
+    }
+    ```
+    </CodeGroup>
+
+    Applying saves the tests to your project, alongside the existing ones, and returns their IDs.
+  </Step>
+
+  <Step title="Run the added tests">
+    Ask the assistant to run what was just added:
+
+    ```text Example Prompt
+    Run the tests you just added.
+    ```
+
+    The AI calls `testsprite_run` with their IDs:
+
+    ```json Tool Call
+    {
+      "action": "start",
+      "test_ids": ["test_…", "test_…"]
+    }
+    ```
+
+    From here on they are part of the project: a full project run includes them, and you can add them to a [test list or a schedule](/mcp/core/continuous-monitoring).
   </Step>
 </Steps>
-

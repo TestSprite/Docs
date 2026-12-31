@@ -345,7 +345,7 @@
                 "pages": [
                   "mcp/concepts/key-terms",
                   "mcp/concepts/test-type-lifecycle",
-                  "mcp/concepts/healing-observability"
+                  "mcp/concepts/observability"
                 ]
               },
               "mcp/getting-started/installation",
@@ -365,25 +365,16 @@
                 ]
               },
               "mcp/core/add-extra-tests",
-              "mcp/core/test-progress-dashboard",
               "mcp/core/modify-tests",
               "mcp/core/regenerate-tests",
-              "mcp/core/deploy-to-production",
               "mcp/core/continuous-monitoring",
               "mcp/core/tools"
-            ]
-          },
-          {
-            "group": "Integrations",
-            "pages": [
-              "mcp/integrations/github-integration"
             ]
           },
           {
             "group": "Maintenance",
             "pages": [
               "mcp/maintenance/test-maintenance",
-              "mcp/maintenance/migration-from-other-platforms",
               "mcp/maintenance/cost-performance",
               "mcp/maintenance/security-compliance"
             ]

@@ -1,320 +1,484 @@
 ---
 title: "MCP Tools References"
 description: "Complete reference for all TestSprite MCP Server tools available to your AI assistant."
-icon: "wrench"
 ---
 
+import EndOfSupport from '/snippets/mcp-end-of-support.mdx';
+
+<EndOfSupport />
+
 ## Core Tools
-TestSprite MCP Server provides **8 core tools** that work together to deliver comprehensive automated testing. Your AI assistant uses these tools automatically when you request testing.
+TestSprite MCP Server provides **10 tools**. You describe what you want in plain language; your AI assistant picks the tool and fills in the arguments. This page shows what each tool can do and what a call looks like, so you know what to ask for and what you are approving.
+
+| Tool | What you use it for |
+| :--- | :--- |
+| `testsprite_project` | Create and rename projects, change project settings |
+| `testsprite_env` | Tell TestSprite where your app runs |
+| `testsprite_account` | Set up the accounts your tests sign in as |
+| `testsprite_agent` | Ask TestSprite's agent to write, change or remove tests |
+| `testsprite_run` | Run tests, preview a run, cancel a run |
+| `testsprite_wait` | Keep following a run or the agent until it finishes |
+| `testsprite_read` | Read anything: projects, tests, results, credits |
+| `testsprite_testlist` | Group tests into named lists |
+| `testsprite_schedule` | Run tests automatically on a schedule |
+| `testsprite_delete` | Delete projects, environments, accounts, lists and schedules |
+
+<Info>
+Most tools accept an optional `project_id`. When you leave it out, TestSprite uses the project you last worked with in the current folder.
+</Info>
+
 <AccordionGroup>
-  <Accordion title="testsprite_bootstrap">
-    **Purpose:** Initialize testing environment and configuration
+  <Accordion title="testsprite_project">
+    **Purpose:** Create a project and manage its settings. A project holds the tests for one application and is either `frontend` or `backend`.
+
+    **Actions:**
+    - `create` - a new project; needs `type` and `name`
+    - `update` - rename a project; needs `id` and `name`
+    - `set_settings` - change one or more project settings
+    - `unset_settings` - put settings back to their defaults; needs `keys`
 
     **Parameters:**
-    - `localPort` (number): Port where your application is running (default: 5173)
-    - `pathname` (string): Specifies a path you want to test directly, which isn’t accessible through navigation from other pages.
-    - `type` (string): Project type - "frontend" or "backend" 
-    - `projectPath` (string): Absolute path to your project directory
-    - `testScope` (string): Testing scope - "codebase" or "diff"
+    - `id` (string): The project ID
+    - `type` (string): `"frontend"` or `"backend"`
+    - `name` (string): The project name
+    - `instruction` (string): Facts and rules the agent keeps in mind when it explores your app, writes tests or runs them
+    - `instruction_file` (string): Path to a file holding the instructions, instead of `instruction`
+    - `login_once` (string): `"on"` or `"off"`. Frontend projects: sign in once at the start of each run and share that session across its tests
+    - `device` (string): Frontend projects: the device every run uses. A desktop window as `<width>x<height>`, or a phone or tablet by name such as `iphone-16`. Larger sizes cost more credits per run
+    - `keys` (array): For `unset_settings`: any of `"instruction"`, `"login-once"`, `"device"`
 
     **Usage:**
-    ```javascript expandable
-    testsprite_bootstrap({
-      localPort: 3000,
+    ```javascript
+    testsprite_project({
+      action: "create",
       type: "frontend",
-      projectPath: "/Users/dev/my-project",
-      testScope: "codebase"
+      name: "Checkout"
+    })
+    ```
+    ```javascript
+    testsprite_project({
+      action: "set_settings",
+      instruction: "Prices are shown in EUR. Never place a real order.",
+      device: "iphone-16"
+    })
+    ```
+  </Accordion>
+
+  <Accordion title="testsprite_env">
+    **Purpose:** Tell TestSprite where your application runs. An environment is a name plus an address: `staging`, `production`, or the app on your own machine. Every run goes to one environment.
+
+    **Actions:**
+    - `create` - add an environment; needs `name` and `url`
+    - `update` - change an existing environment; needs `name`
+    - `set_default` - make this the environment runs use when none is named; needs `name`
+
+    **Parameters:**
+    - `name` (string): The environment name, unique within the project and case-sensitive
+    - `url` (string): The address tests open. A public `http(s)` URL, or for an app on your machine a local address with its port, such as `http://localhost:5173`
+    - `rename` (string): For `update`: the new name
+    - `set_default` (boolean): For `create`: make it the project default right away
+    - `max_concurrency` (number): The most frontend tests running at once on this environment: 1 to 100, or 1 to 5 for a local environment
+    - `vars` (array): Frontend environment variables as `"KEY=VALUE"`. Readable in plain text, so never put a secret here
+    - `auth` (string): Backend projects: how tests authenticate, one of `"none"`, `"bearer"`, `"basic"`, `"apikey"`
+    - `credential_file` (string): Path to a file holding the credential for `auth`
+    - `headers` (array): Extra headers every request carries, as `"Name: value"`. Readable in plain text
+    - `header_file` (string): Path to a file holding extra headers; use this for a header that carries a token
+    - `auto_auth_file` (string): Path to a JSON file describing a sign-in that refreshes the credential automatically
+    - `project_id` (string): The project the environment belongs to
+
+    **Usage:**
+    ```javascript
+    testsprite_env({
+      action: "create",
+      name: "staging",
+      url: "https://staging.example.com",
+      set_default: true
+    })
+    ```
+    ```javascript
+    testsprite_env({
+      action: "create",
+      name: "local",
+      url: "http://localhost:5173"
+    })
+    ```
+
+    <Tip>A run against a local environment reaches your app through a secure tunnel that opens automatically. Keep your app running while the tests run.</Tip>
+  </Accordion>
+
+  <Accordion title="testsprite_account">
+    **Purpose:** Set up who your tests sign in as. An account has a name (such as `main` or `admin`) and its sign-in details on each environment, so the same test can sign in on staging and on production with different credentials.
+
+    **Actions:**
+    - `create` - add an account to an environment; needs `account` and `env`
+    - `update` - change an account's username and password, session reuse or description on one environment; needs `account` and `env`
+    - `rename` - give an account a new name on every environment; needs `account` and `new_name`
+
+    **Parameters:**
+    - `account` (string): The account name: 1 to 64 lowercase letters, digits and dashes
+    - `env` (string): The environment the account signs in on
+    - `new_name` (string): For `rename`: the new account name
+    - `sign_in` (string): For `create`: how the account signs in. `"account"` (default) uses a username and password; `"manual"` means a person logs in once in the Portal and runs reuse that session; `"otp"` uses a one-time code. `"manual"` and `"otp"` are not available for local environments
+    - `username` (string): The username the browser signs in with
+    - `password_file` (string): Path to a file holding the password
+    - `otp_channel` (array): For `sign_in: "otp"`: `"email"` and/or `"sms"`
+    - `session_ttl` (string): For `sign_in: "manual"`: how long a login is reused, in seconds, or `"never"`
+    - `description` (string): One line on what the account is for; the agent reads it when it writes tests
+    - `project_id` (string): The project the account belongs to
+
+    **Usage:**
+    ```javascript
+    testsprite_account({
+      action: "create",
+      account: "main",
+      env: "staging",
+      username: "qa@example.com",
+      password_file: "./staging-password.txt"
+    })
+    ```
+
+    <Warning>A password is always given as a file path. Don't paste passwords into the chat.</Warning>
+  </Accordion>
+
+  <Accordion title="testsprite_agent">
+    **Purpose:** Work with TestSprite's agent, which writes, changes and removes tests. You tell it what to test; it explores your app in a real browser (frontend) or calls your API (backend), then proposes a plan. You decide what happens to the plan.
+
+    **Actions:**
+    - `plan` - ask for tests; needs `request`. Starts a conversation
+    - `reply` - answer the agent or ask for more in the same conversation; needs `message`
+    - `apply` - accept what the agent proposed. Saves the tests, and may start a run that spends credits
+    - `reject` - turn the proposal down; `reason` says what to change
+    - `stop` - stop the agent where it is; you can pick the conversation up again with `reply`
+    - `discard` - drop the task. Nothing already saved is touched
+
+    **Parameters:**
+    - `request` (string): For `plan`: what to test, in your own words
+    - `message` (string): For `reply`: what to tell the agent
+    - `reason` (string): For `reject`: what to change about the proposal
+    - `diff` (boolean or string): Attach your code change. `true` attaches everything on your branch since it left the default branch; a string names another base to compare against
+    - `files` (array): Paths of documents to attach, such as a PRD, a ticket or an API spec. Up to 10
+    - `only` (array): For `apply`: save only these tests of the plan
+    - `exclude` (array): For `apply`: save the plan without these tests
+    - `answers` (array): For `apply`: answers to the questions the agent asked, as `{ question, answer }`. `question` is the question's number; `answer` is the letter of the option (several letters comma-separated), or your own words
+    - `secret_file` (string): For `apply`: path to a file holding a password or token the agent asked for
+    - `env` (string): For `apply`: start the proposed run on this environment instead of the one the agent named
+    - `steps` (boolean): Show each proposed test step by step
+    - `wait_seconds` (number): How long to follow the agent before returning. `0` returns as soon as the agent has the request
+    - `project_id`, `conversation_id`, `card_id` (string): Which project, conversation or proposal to act on. Usually not needed: the most recent one is used
+
+    **Usage:**
+    ```javascript
+    testsprite_agent({
+      action: "plan",
+      request: "Cover the new coupon rules at checkout",
+      diff: true,
+      files: ["docs/coupons-prd.md"],
+      steps: true
+    })
+    ```
+    ```javascript
+    testsprite_agent({
+      action: "apply",
+      exclude: ["3"]
+    })
+    ```
+    ```javascript
+    testsprite_agent({
+      action: "reject",
+      reason: "Split the coupon test: one for the usage limit, one for expired codes"
     })
     ```
 
     **Response:**
-    The tool returns next_action instructions that guide the AI to:
-    - Start your application if not running
-    - Generate code summary automatically
-    - Continue with the testing workflow
+    The agent answers with one of three things: a message that needs a `reply`, a set of questions to answer with `apply` and `answers`, or a proposal to `apply` or `reject`. After a plan is applied you get the IDs of the saved tests (`applied.tests`) and a summary you can paste into a pull request (`prSummary`).
 
-    **What it does:**
-    - Detects project type and structure
-    - Checks if application is running on specified port
-    - Initializes testing configuration, whether it should test the entire codebase or just the code diffs
-    - Opens TestSprite configuration portal
-    - Automatically proceeds to code analysis
+    <Info>A backend project needs its API specification attached with `files` so the agent has something to plan from.</Info>
   </Accordion>
 
-  <Accordion title="testsprite_generate_code_summary">
-    **Purpose:** Analyze codebase and generate architectural summary
+  <Accordion title="testsprite_run">
+    **Purpose:** Run tests, preview what a run would do, or cancel a run in progress.
+
+    **Actions:**
+    - `start` - start a run. Spends credits
+    - `cancel` - stop runs in progress; needs `run_ids`. A run cancelled before it finished is refunded
 
     **Parameters:**
-    - `projectRootPath` (string): Absolute path to project root
+    - `project_id` (string): Run every test in this project
+    - `test_ids` (array): Run these tests. With `testlist_id`, runs only these members of the list
+    - `testlist_id` (string): Run the tests of this test list
+    - `env` (string): The environment to run against, by name. Without it, the project's default environment is used
+    - `filter` (string): With `project_id`: run only tests whose name contains this text
+    - `allow_empty` (boolean): With `project_id`: accept a selection that matches no tests instead of failing
+    - `skip_dependencies` (boolean): Backend tests: run the named tests without the tests they depend on
+    - `dry_run` (boolean): Preview only. Reports the tests that would run, the environment and address, and the estimated credits. Nothing starts and nothing is charged
+    - `run_ids` (array): For `cancel`: the runs to cancel
+    - `tunnel_client_id` (string): Use a tunnel that is already open on your machine instead of opening one for this run
+    - `wait_seconds` (number): How long to follow the run before returning. `0` returns the run IDs immediately
 
     **Usage:**
     ```javascript
-    testsprite_generate_code_summary({
-      projectRootPath: "/Users/dev/my-project"
+    testsprite_run({
+      action: "start",
+      project_id: "your-project-id",
+      env: "staging",
+      dry_run: true
+    })
+    ```
+    ```javascript
+    testsprite_run({
+      action: "start",
+      test_ids: ["test-id-1", "test-id-2"],
+      env: "local"
     })
     ```
 
     **Response:**
-    The tool creates a `code_summary.json` file in your project containing:
-    - Project architecture analysis
-    - Framework and dependency detection
-    - Feature mapping
-    - Entry point identification
+    Each run is identified by a `runId` and each test outcome by a `resultId` with its `status` and `title`. Once the run has finished, a `summary` counts what passed and failed, and `portalUrl` links to the run in the Portal. Read the details of a single result with `testsprite_read`.
 
-    **What it does:**
-    - Scans entire project structure
-    - Identifies technologies and frameworks
-    - Analyzes code patterns and architecture
-    - Generates comprehensive code summary file
-    - Required for subsequent testing steps
+    <Info>A test that fails is a result, not a broken tool. Your assistant reads the failure and continues from there.</Info>
   </Accordion>
 
-  <Accordion title="testsprite_generate_standardized_prd">
-    **Purpose:** Generate standardized Product Requirements Document
+  <Accordion title="testsprite_wait">
+    **Purpose:** Keep following work that is already under way. Long runs come back as "still running" with what to pass here, so your assistant can check in again instead of blocking. Starts nothing and spends nothing.
 
-    **Parameters:**
-    - `projectPath` (string): Absolute path to project root
+    **Parameters:** exactly one of the first three
+    - `run_ids` (array): Runs to follow until they finish
+    - `job_id` (string): A run against a local environment that is still in progress, from an earlier result
+    - `conversation` (boolean): Follow the agent until it needs you
+    - `project_id`, `conversation_id` (string): With `conversation`: which project or conversation
+    - `steps` (boolean): With `conversation`: show each proposed test step by step
+    - `wait_seconds` (number): How long to follow before returning
 
     **Usage:**
     ```javascript
-    testsprite_generate_standardized_prd({
-      projectPath: "/Users/dev/my-project"
+    testsprite_wait({
+      run_ids: ["run-id"],
+      wait_seconds: 300
+    })
+    ```
+    ```javascript
+    testsprite_wait({ conversation: true })
+    ```
+  </Accordion>
+
+  <Accordion title="testsprite_read">
+    **Purpose:** Read anything from TestSprite without changing it. Nothing here spends credits.
+
+    **Parameters:**
+    - `resource` (string): What to read (see the table below)
+    - `op` (string): `"list"` for a collection, `"get"` for one item
+    - `id` (string): The item to read
+    - `project_id` (string): The project, for resources that live under one
+    - `name` (string): For `environment` with `get`: the environment name
+    - `run_id` (string): For `result` with `list`: every result of this run
+    - `status` (string): For `result` with `list`: keep only these statuses, comma-separated (`passed`, `failed`, `running`, `blocked`, `cancelled`)
+    - `env` (string): For `result` with `list` by test: keep only results from this environment
+    - `out_dir` (string): For `result` with `get`: download the evidence into this folder instead of returning it inline
+    - `failed_only` (boolean): With `out_dir`: keep only the failed step and the step on each side of it
+    - `type` (string): For `test` with `list`: `"frontend"` or `"backend"`
+    - `key` (string): For `settings`: read one setting alone
+    - `sort`, `order` (string): For `project` with `list`: sort by `"created"` or `"name"`, `"asc"` or `"desc"`
+    - `steps` (boolean): For `conversation`: show each proposed test step by step
+    - `page_size`, `starting_token`, `max_items`: Page through long lists
+
+    | `resource` | What you get |
+    | :--- | :--- |
+    | `auth` | Who the API key belongs to and what it may do |
+    | `usage` | Credit balance and consumption |
+    | `doctor` | A health check of your setup: sign-in, connectivity, versions |
+    | `project` | Your projects (`list`), or one project (`get` with `id`) |
+    | `environment` | A project's environments (`list`), or one (`get` with `name`) |
+    | `account` | The accounts a project's tests sign in as |
+    | `settings` | A project's instruction, login-once and device settings |
+    | `test` | The tests in a project (`list`), or one test (`get` with `id`) |
+    | `result` | `list`: a test's results, newest first (`id` = test ID), or every result of a run (`run_id`). `get`: one result (`id` = result ID) with its verdict, error, cause and suggested fix, every step, and the video |
+    | `testlist` | Your test lists, or one with its tests |
+    | `schedule` | Your schedules, or one |
+    | `tunnel` | Tunnels currently open to your machine |
+    | `conversation` | The current conversation with the agent (`get`), or all of them (`list`) |
+    | `job` | Runs against a local environment that are still in progress |
+
+    **Usage:**
+    ```javascript
+    testsprite_read({
+      resource: "result",
+      op: "list",
+      run_id: "run-id",
+      status: "failed"
+    })
+    ```
+    ```javascript
+    testsprite_read({
+      resource: "result",
+      op: "get",
+      id: "result-id",
+      out_dir: ".testsprite/results/result-id",
+      failed_only: true
     })
     ```
 
-    **Response:**
-    Creates a `standard_prd.json` file containing:
-    - Product overview and goals
-    - User stories with acceptance criteria
-    - Functional requirements
-    - Technical specifications
-
-    **What it does:**
-    - Analyzes code to understand product functionality
-    - Creates structured PRD document
-    - Saves standardized format for test generation
-    - Essential foundation for test planning
+    <Tip>`out_dir` writes the result, the video, and a screenshot and page snapshot for each step to your disk. Use one folder per result.</Tip>
   </Accordion>
 
-  <Accordion title="testsprite_generate_frontend_test_plan">
-    **Purpose:** Generate comprehensive frontend test plan
+  <Accordion title="testsprite_testlist">
+    **Purpose:** Group tests into a named list, such as a smoke suite, that you can run or schedule as one. A list can hold tests from several projects.
+
+    **Actions:**
+    - `create` - a new list; needs `name`
+    - `update` - rename a list or change its environments; needs `id`
+    - `add` - add tests; needs `id` and `test_ids`
+    - `remove` - take tests out; needs `id` and `test_ids`
 
     **Parameters:**
-    - `projectPath` (string): Absolute path to project root
-    - `needLogin` (boolean): Whether authentication is required (default: true)
+    - `id` (string): The test list ID
+    - `name` (string): The list name
+    - `test_ids` (array): The tests to add or remove
+    - `project_envs` (array): Which environment each project's tests run on, as `"projectId:envName"`. On `update` this replaces the whole mapping
+    - `clear_project_env` (boolean): For `update`: remove every environment mapping, so each project runs on its default
 
     **Usage:**
     ```javascript
-    testsprite_generate_frontend_test_plan({
-      projectPath: "/Users/dev/my-project",
-      needLogin: true
+    testsprite_testlist({
+      action: "create",
+      name: "Checkout smoke",
+      project_envs: ["your-project-id:production"]
+    })
+    ```
+    ```javascript
+    testsprite_testlist({
+      action: "add",
+      id: "list-id",
+      test_ids: ["test-id-1", "test-id-2"]
+    })
+    ```
+  </Accordion>
+
+  <Accordion title="testsprite_schedule">
+    **Purpose:** Run a project or a test list automatically, on a schedule. Every scheduled run is a full run and is billed like any other. Schedules depend on your plan.
+
+    **Actions:**
+    - `create` - a new schedule; needs `name`, `target_type`, `target_id` and `cron`
+    - `update` - change a schedule, including pausing it; needs `id`
+
+    **Parameters:**
+    - `id` (string): The schedule ID
+    - `name` (string): The schedule name
+    - `target_type` (string): `"project"` runs every test in the project each time; `"testList"` runs the tests of a list. To schedule part of a project, put those tests in a list
+    - `target_id` (string): The project ID or test list ID
+    - `cron` (string): When to run, as a 5-field cron expression: minute, hour, day of month, month, day of week
+    - `timezone` (string): An IANA timezone such as `America/New_York`. Default UTC
+    - `env` (string): For a project target: the environment to run on. Without it, each run uses the project's default
+    - `send_to` (array): Email addresses to notify
+    - `start`, `end` (string): ISO 8601 times to start from and stop at
+    - `paused` (boolean): For `update`: `true` stops it running and keeps the schedule; `false` resumes it
+
+    **Usage:**
+    ```javascript
+    testsprite_schedule({
+      action: "create",
+      name: "Nightly checkout",
+      target_type: "testList",
+      target_id: "list-id",
+      cron: "0 3 * * *",
+      timezone: "America/New_York",
+      send_to: ["oncall@example.com"]
+    })
+    ```
+    ```javascript
+    testsprite_schedule({
+      action: "update",
+      id: "schedule-id",
+      paused: true
+    })
+    ```
+  </Accordion>
+
+  <Accordion title="testsprite_delete">
+    **Purpose:** Delete something for good. Every delete needs `confirm: true`, and your AI assistant should ask you before it sends one.
+
+    **Parameters:**
+    - `resource` (string): What to delete (see the table below)
+    - `id` (string): The project, test list, schedule or tunnel ID
+    - `name` (string): The environment name or account name
+    - `env` (string): For `account`: delete it from this environment only
+    - `project_id` (string): For `environment` and `account`: the project they belong to
+    - `confirm` (boolean): Must be `true` to delete
+    - `dry_run` (boolean): For `project`, `environment` and `testlist`: list what would be deleted along with it, and delete nothing
+    - `all` (boolean): For `tunnel`: close every tunnel on the account
+
+    | `resource` | What is deleted |
+    | :--- | :--- |
+    | `project` | The project and everything in it, including all its tests. Cannot be restored |
+    | `environment` | One environment. The project's default cannot be deleted; past results still name a deleted environment |
+    | `account` | A test account, from every environment or from one. Tests that use it can no longer sign in there |
+    | `testlist` | The list and the schedules that run it. The tests stay in their projects |
+    | `schedule` | The schedule and its run history |
+    | `tunnel` | A tunnel to your machine. Runs using it are not cancelled |
+
+    **Usage:**
+    ```javascript
+    testsprite_delete({
+      resource: "testlist",
+      id: "list-id",
+      dry_run: true
+    })
+    ```
+    ```javascript
+    testsprite_delete({
+      resource: "testlist",
+      id: "list-id",
+      confirm: true
     })
     ```
 
-    **Response:**
-    Creates a `frontend_test_plan.json` file with:
-    - UI interaction test cases
-    - Form validation scenarios
-    - Navigation and routing tests
-    - Visual regression checks
-    - Authentication flows (if needLogin is true)
-
-    **What it does:**
-    - Analyzes frontend components and features
-    - Generates UI-specific test scenarios
-    - Creates comprehensive test coverage plan
-    - Automatically proceeds to test execution
-  </Accordion>
-
-  <Accordion title="testsprite_generate_backend_test_plan">
-    **Purpose:** Generate comprehensive backend test plan
-
-    **Parameters:**
-    - `projectPath` (string): Absolute path to project root
-
-    **Usage:**
-    ```javascript
-    testsprite_generate_backend_test_plan({
-      projectPath: "/Users/dev/my-project"
-    })
-    ```
-
-    **Response:**
-    Creates a `backend_test_plan.json` file with:
-    - API endpoint testing
-    - Functional integration testing
-    - Database operation tests
-    - Authentication and authorization
-    - Error handling scenarios
-
-    **What it does:**
-    - Analyzes backend APIs and services
-    - Generates comprehensive API test scenarios
-    - Creates database and integration tests
-    - Handles authentication configurations
-    - Automatically proceeds to test execution
-  </Accordion>
-
-  <Accordion title="testsprite_generate_code_and_execute">
-    **Purpose:** Generate and execute comprehensive test suite
-
-    **Parameters:**
-    - `projectName` (string): Name of the project (typically the root directory name)
-    - `projectPath` (string): Absolute path to project root
-    - `testIds` (array): Specific test IDs to run (default: [] - runs all tests)
-    - `additionalInstruction` (string): Additional testing instructions (default: "")
-
-    **Usage:**
-    ```javascript expandable
-    testsprite_generate_code_and_execute({
-      projectName: "my-ecommerce-app",
-      projectPath: "/Users/dev/my-project",
-      testIds: [], // Run all tests
-      additionalInstruction: "Focus on checkout flow and payment security"
-    })
-    ```
-
-    **Response:**
-    Executes tests and creates:
-    - Individual test files for each test case
-    - Test execution results
-    - Bug reports and fix recommendations
-    - `testsprite_tests/tmp/test_results.json` with comprehensive results
-    - `tmp/report_prompt.json` for AI analysis
-    - `TestSprite_MCP_Test_Report.md` - human-readable test report
-    - `TestSprite_MCP_Test_Report.html` - HTML test report
-
-    **What it does:**
-    - Generates actual test code (Playwright, Cypress, etc.)
-    - Executes tests against your running application
-    - Provides detailed results with screenshots/videos
-    - Identifies bugs and suggests fixes
-    - Creates comprehensive test reports
-  </Accordion>
-
-  <Accordion title="testsprite_open_test_result_dashboard">
-    **Purpose:** Reopen the test result dashboard to review and edit past test runs
-
-    **Parameters:** None
-
-    **Usage:**
-    ```javascript
-    testsprite_open_test_result_dashboard()
-    ```
-
-    **Response:**
-    Opens the full dashboard view showing:
-    - Previously established test suite and its result
-    - Execution recordings from previous runs
-    - Step-by-step breakdowns for each test case
-
-    **What it does:**
-    - Reopens the live progress dashboard on-demand
-    - Lets you browse, filter, and sort all past test runs
-    - Allows in-place editing of any existing test case
-    - Enables re-running updated tests with your changes
-  </Accordion>
-
-  <Accordion title="testsprite_check_account_info">
-    **Purpose:** Check the current TestSprite account's name, email, subscription plan, and remaining credits
-
-    **Parameters:**
-    - None
-
-    **Usage:**
-    ```javascript
-    testsprite_check_account_info()
-    ```
-
-    **Response:**
-    Returns the account details associated with the configured API key:
-    - `firstName` / `lastName` - account holder name
-    - `emailAddress` - account email
-    - `subPlan` - current subscription plan
-    - `credits` - remaining credits
-
-    If no API key is configured, or the key is invalid, the tool returns a status message with a link to create a new key (the MCP server must be restarted after changing the key).
-
-    **What it does:**
-    - Verifies that the configured API key is valid
-    - Shows how many credits remain before running tests
-    - Helps diagnose authentication issues without leaving the IDE
+    <Info>Individual tests are removed by asking the agent (`testsprite_agent`) or in the Portal.</Info>
   </Accordion>
 </AccordionGroup>
 
 ## Tool Chain Workflow
 
-The tools work together in a specific sequence following the complete TestSprite workflow:
+The tools follow the order you work in: set up once, ask for tests, run them, read what happened.
 
 <Card>
 ```mermaid
 graph TD
-    A[testsprite_bootstrap] --> B[Read User PRD]
-    B --> C[testsprite_generate_code_summary]
-    C --> D[testsprite_generate_standardized_prd]
-    D --> E{Project Type?}
-    E -->|Frontend| F[testsprite_generate_frontend_test_plan]
-    E -->|Backend| G[testsprite_generate_backend_test_plan]
-    F --> H[testsprite_generate_code_and_execute]
-    G --> H
-    H --> I[Generate Test Code]
-    I --> J[Execute Tests]
-    J --> K[Results & Analysis]
-    K --> L[Modify Tests if Needed]
-    L --> M[IDE Fixes Issues]
-    M --> N[Rerun the tests and check the fixes]
+    A[testsprite_project<br/>create a project] --> B[testsprite_env<br/>add your app's address]
+    B --> C{App needs sign-in?}
+    C -->|Yes| D[testsprite_account<br/>add a test account]
+    C -->|No| E[testsprite_agent: plan<br/>ask for tests]
+    D --> E
+    E --> F{Review the proposal}
+    F -->|reject or reply| E
+    F -->|apply| G[Tests saved]
+    G --> H[testsprite_run: start]
+    H --> I[testsprite_wait<br/>follow the run]
+    I --> J[testsprite_read: result<br/>read failures and evidence]
+    J --> K[IDE fixes product code]
+    K --> H
 ```
 </Card>
-
-## File Structure
-
-After running the tools, your project will have:
-
-```text Expandable File Structure expandable
-my-project/
-├── testsprite_tests/
-│   ├── tmp/
-│   │   ├── prd_files/              # Temporary PRD files
-│   │   ├── config.json             # Project configuration
-│   │   ├── code_summary.json       # Code analysis
-│   │   ├── report_prompt.json      # AI analysis data
-│   │   └── test_results.json       # Execution results
-│   ├── standard_prd.json           # Product requirements
-│   ├── TestSprite_MCP_Test_Report.md     # Human-readable test report
-│   ├── TestSprite_MCP_Test_Report.html   # HTML test report
-│   ├── TC001_Login_Success_with_Valid_Credentials.py
-│   ├── TC002_Login_Failure_with_Invalid_Credentials.py
-│   ├── TC003_Product_Catalog_Display.py
-│   ├── TC004_View_Product_Details.py
-│   ├── TC005_Purchase_Product_Success.py
-│   ├── TC006_Purchase_Product_Failure.py
-│   ├── TC007_Order_History_Accessibility.py
-│   ├── TC008_Admin_Panel_Access_Control.py
-│   └── ...                         # Additional test files
-└── ...
-```
 
 ## Best Practices
 
 <AccordionGroup>
   <Accordion title="Ensure Application is Running">
-    The bootstrap tool checks if your app is running on the specified port
+    For a local environment, start your app before you run tests and keep it running until the run finishes.
   </Accordion>
-  
-  <Accordion title="Use Absolute Paths">
-    Always provide full absolute paths for `projectPath`
-  </Accordion>
-  
+
   <Accordion title="Authentication Setup">
-    Provide login or authentication credentials in the TestSprite configuration portal for testing workflows
+    If your app needs sign-in, add an account with `testsprite_account` before asking for tests. Keep the password in a file and pass its path.
   </Accordion>
-  
+
+  <Accordion title="Preview Before You Run">
+    Ask for a preview (`dry_run`) before a large run. You see which tests would run and the estimated credits, and nothing is charged.
+  </Accordion>
+
   <Accordion title="Incremental Testing">
-    Use `testIds` parameter to run specific test cases
+    Use `test_ids` or a test list to run a few tests while you iterate, and the whole project before you merge.
   </Accordion>
-  
+
   <Accordion title="Additional Instructions">
-    Provide context-specific instructions for better test generation
+    Put rules that apply to every test in the project's `instruction` setting. Put what is specific to one request in the request itself.
   </Accordion>
 </AccordionGroup>
 
@@ -326,27 +490,26 @@ my-project/
     ```text
     "Help me test this project with TestSprite"
     ```
-    The AI will automatically:
+    The AI will:
 
-    1. Bootstrap the testing environment
-    2. Analyze your codebase
-    3. Generate comprehensive test plans
-    4. Execute all tests
-    5. Provide results and fix recommendations
+    1. Create a project and an environment for your app, or find the ones you have
+    2. Ask TestSprite's agent for a test plan
+    3. Show you the plan to approve or change
+    4. Run the saved tests
+    5. Read the results and fix what failed in your code
   </Tab>
-  
+
   <Tab title="Targeted Testing">
-  For specific test cases:
+  For specific tests:
     ```text
-    "Run tests TC001 and TC002 with focus on security"
+    "Run the login and checkout tests on staging"
     ```
     The AI will call:
-    ```bash expandable
-    testsprite_generate_code_and_execute ({
-      projectName: "my-project",
-      projectPath: "/path/to/project",
-      testIds: ["TC001", "TC002"],
-      additionalInstruction: "Focus on security vulnerabilities"
+    ```javascript
+    testsprite_run({
+      action: "start",
+      test_ids: ["login-test-id", "checkout-test-id"],
+      env: "staging"
     })
     ```
   </Tab>
@@ -359,10 +522,10 @@ my-project/
     Get up and running in minutes
   </Card>
   <Card title="Create Tests for New Projects" icon="plus" href="create-tests-new-project">
-    First-time setup and full-suite generation
+    First-time setup and a full test suite
   </Card>
   <Card title="Create Tests for New Change" icon="arrow-down-arrow-up" href="create-tests-new-feature">
-    Diff-scoped testing for recent changes
+    Tests for the change you just made
   </Card>
   <Card title="Modify or Update Tests" icon="pen-to-square" href="modify-tests">
     Keep tests aligned with app changes

@@ -4,49 +4,83 @@ description: "Learn about TestSprite's security features and compliance standard
 icon: "shield-halved"
 ---
 
+import EndOfSupport from '/snippets/mcp-end-of-support.mdx';
+
+<EndOfSupport />
+
 ## Principles
-- **Least privilege**: only the minimum credentials required for tests
-- **Isolation**: sandboxed execution and ephemeral environments for runs
-- **Transparency**: human-readable reports and machine-readable logs
+- **Least privilege**: give tests only the credentials they need
+- **Secrets stay out of the chat**: passwords and tokens are passed as file paths, never as text
+- **Nothing destructive without confirmation**: every delete must be confirmed and can be previewed
 
 ## Data Handling
-**Credentials**
-  - Configure API keys and logins in the TestSprite portal; avoid hardcoding in tests
-  - Support for environment variables and secret injection
-  
-**Artifacts**
-  - Test artifacts (screens/videos/logs) stored under `testsprite_tests/`
-  - Configure retention in CI to match your policy
+**API key**
+  - The MCP server reads your TestSprite API key from the `TESTSPRITE_API_KEY` environment variable in your IDE's MCP configuration
+  - Keep that configuration out of version control, or reference the key from your environment
 
-**PII/Secrets**
-  - Mask sensitive values in logs and reports when configured
+**Credentials**
+  - Every secret is given as a path to a file on your machine: `password_file` for a test account, `credential_file` and `header_file` for backend authentication, `secret_file` when the agent asks for a password or token
+  - No tool accepts a password or token as plain text, so a secret never appears in your conversation with the AI assistant
+  - Keep these files outside your repository, or add them to `.gitignore`
+
+**Plain-text fields**
+  - Environment variables (`vars`) and extra headers (`headers`) on an environment are readable in plain text by anyone with access to the project. Don't put secrets there; use `header_file` for a header that carries a token
+
+**Artifacts**
+  - Results, videos and screenshots are stored in your TestSprite project
+  - A result is written to your disk only when you ask for it, into the folder you name
 
 ## Access & Authorization
 - **Auth Flows**
-  - **Frontend**: gated routes, role-based visibility
-  - **Backend**: tokens, scopes, and permissions validated in tests
-- Principle of least privilege in test accounts
-- Rotate test credentials periodically
+  - **Frontend**: tests sign in as a named account, with separate credentials for each environment
+  - **Backend**: tests authenticate with a bearer token, basic credentials, an API key, or a sign-in that refreshes the credential
+- Use the principle of least privilege for test accounts
+- Rotate test credentials periodically; update an account with a new password file
+
+```javascript
+testsprite_account({
+  action: "update",
+  account: "main",
+  env: "staging",
+  username: "qa@example.com",
+  password_file: "./staging-password.txt"
+})
+```
+
+## Safe Deletes
+- A delete only happens with `confirm: true`. Your AI assistant should ask you before sending one
+- For a project, an environment or a test list, `dry_run: true` lists what would be deleted along with it and deletes nothing
+- Deleting a project removes everything in it and cannot be undone
+
+```javascript
+testsprite_delete({
+  resource: "project",
+  id: "your-project-id",
+  dry_run: true
+})
+```
+
+<Tip>Most AI assistants let you approve tools one by one. `testsprite_read` and `testsprite_wait` change nothing and are safe to always allow; keep `testsprite_delete` behind a prompt.</Tip>
 
 ## Compliance Alignment
-- PRD-driven and plan-based testing provides traceability from requirement to test
-- Reports include per-test outcomes for audit readiness
-- Supports segregation of duties: TestSprite analyzes, IDE applies fixes with approval
+- Tests written from an attached PRD or specification give traceability from requirement to test
+- Every run keeps a result per test, with its evidence, for audit readiness
+- Supports segregation of duties: TestSprite's agent writes tests and you approve them; your coding assistant fixes product code and never edits a test
 
 ## Best Practices
 
 <AccordionGroup>
   <Accordion title="Store Secrets Securely">
-    Store secrets in your secret manager (not the repo)
+    Store secrets in your secret manager and write them to a file only when needed; never commit them
   </Accordion>
   <Accordion title="Use Dedicated Test Accounts">
-    Use dedicated test tenants and accounts
+    Use dedicated test tenants and accounts, not real users
   </Accordion>
-  <Accordion title="Review Healing Proposals">
-    Review healing proposals before applying to production branches
+  <Accordion title="Review Proposals Before Applying">
+    Read what the agent proposes before you apply it, especially a proposal that starts a run
   </Accordion>
-  <Accordion title="Limit Artifact Exposure">
-    Limit artifact exposure in public logs; use private CI storage
+  <Accordion title="Be Careful on Production">
+    Run only tests that are safe for real data against production, and preview the run first
   </Accordion>
 </AccordionGroup>
 
@@ -56,13 +90,13 @@ icon: "shield-halved"
   <Card title="Test Types & Lifecycle" href="/mcp/concepts/test-type-lifecycle">
     Understand test types and their lifecycle
   </Card>
-  <Card title="Healing & Observability" href="/mcp/concepts/healing-observability">
-    Understand automatic healing and test observability
+  <Card title="Observability" href="/mcp/concepts/observability">
+    Understand test results and evidence
   </Card>
   <Card title="Test Running & Monitoring" href="/mcp/core/continuous-monitoring">
     Learn about continuous monitoring and test execution
   </Card>
   <Card title="MCP Tools Reference" href="/mcp/core/tools">
-    Reference guide for MCP tools and commands
+    Reference guide for MCP tools and parameters
   </Card>
 </Columns>
