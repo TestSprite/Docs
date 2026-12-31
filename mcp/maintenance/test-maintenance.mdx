@@ -4,24 +4,31 @@ description: "Learn how to maintain and update your test suites over time."
 icon: "hammer"
 ---
 
-## Keep Tests Healthy with Minimal Effort
-Most maintenance is already handled via healing and focused regeneration. Use this page as a hub for quick practices and links.
+import EndOfSupport from '/snippets/mcp-end-of-support.mdx';
+
+<EndOfSupport />
+
+## Keep Tests Current with Minimal Effort
+Most maintenance is handled by asking the agent for focused changes. Use this page as a hub for quick practices and links.
 
 ## Essentials
-- Prefer regeneration over manual rewrites for broad changes
-- Apply auto-healing when the page or test environment changes but the underlying flow is fine
-- Use diff scope to update only impacted tests
-- Keep PRD and acceptance criteria current
+- Ask the agent to rewrite tests after broad changes instead of fixing them one by one
+- Attach your code change when asking for tests, so only what you touched gets new coverage
+- Keep the PRD and acceptance criteria you attach current
 
 ## Shift Left (TDD with TestSprite)
-Generate and run tests while coding—even before features are complete—to reveal gaps early.
+Ask for tests while you are coding, even before a feature is complete, to reveal gaps early.
 
- <Frame>
-  <img src="../../images/bootstrap-diff.png"  alt="diff" />
-</Frame>
-- Use `testScope: "diff"` to target in-progress changes
-- Run small subsets frequently via `testIds`
-- Let healing suggestions absorb routine adjustments so you stay focused on the feature
+- Attach your in-progress change with `diff: true` when you ask for tests
+- Run a few tests often with `test_ids`
+
+```javascript
+testsprite_agent({
+  action: "plan",
+  request: "Cover the coupon field I am adding to checkout",
+  diff: true
+})
+```
 
 <Card title="Create Tests for New Change" href="/mcp/core/create-tests-new-feature" icon="square-plus">
   Learn how to create tests for new features and changes
@@ -31,10 +38,10 @@ Generate and run tests while coding—even before features are complete—to rev
 
 <Columns cols={2}>
   <Card title="Create Tests for New Change" href="/mcp/core/create-tests-new-feature" icon="square-plus">
-    Update changed flows with new tests
+    Cover changed flows with new tests
   </Card>
-  <Card title="Healing & Observability" href="/mcp/concepts/healing-observability" icon="bandage">
-    Fix failing or flaky tests with automatic healing
+  <Card title="Observability" href="/mcp/concepts/observability" icon="eye">
+    How failing tests are explained
   </Card>
   <Card title="Add Extra Tests" href="/mcp/core/add-extra-tests" icon="plus-circle">
     Expand coverage with additional test cases
@@ -42,37 +49,41 @@ Generate and run tests while coding—even before features are complete—to rev
   <Card title="Test Types & Lifecycle" href="/mcp/concepts/test-type-lifecycle" icon="arrow-rotate-right">
     Understand test types and their lifecycle
   </Card>
-  <Card title="Import Existing Tests" href="/mcp/maintenance/migration-from-other-platforms" icon="arrow-down-to-line">
-    Migrate existing test suites to TestSprite
-  </Card>
 </Columns>
 
 <Tip>
-Rerun quickly: `testsprite_generate_code_and_execute({ projectPath: "/abs/path" })` — with an existing test plan, this reruns the suite without re-planning.
+Rerun quickly: `testsprite_run({ action: "start", project_id: "your-project-id" })` runs every saved test in the project again, as it is.
 </Tip>
 
 ## Best Practices
 <AccordionGroup>
-  <Accordion title="Semantic Selectors & Ready States">
-    Use semantic selectors and explicit ready states
+  <Accordion title="Stable Handles in Your App">
+    Roles, labels and test IDs that survive redesigns mean fewer drifted tests
   </Accordion>
   <Accordion title="Deterministic Test Data">
-    Keep deterministic test data and clean state between cases
+    Use dedicated test accounts and known data so each test starts from the same state
   </Accordion>
   <Accordion title="Frequent Commits">
-    Commit changes frequently so diff-based updates are accurate
+    Commit changes frequently so the change you attach matches what you are working on
   </Accordion>
   <Accordion title="Run Small Subsets">
-    Run a small subset (by `testIds`) while iterating
+    Run a small subset (by `test_ids`, or a test list) while iterating
   </Accordion>
 </AccordionGroup>
 
 ## Where Artifacts Live
-     <Frame>
-        <img src="../../images/delete-project.png"  alt="delete" />
-        </Frame>
-- Results, PRD, plans, and logs under `testsprite_tests/`
-- Reports: Markdown/HTML plus machine-readable JSON for automation
+- Tests, results, videos and step screenshots live in your TestSprite project and are visible in the Portal
+- Each test keeps the history of its results
+- To work with a result locally, download it into a folder with `out_dir`:
+
+```javascript
+testsprite_read({
+  resource: "result",
+  op: "get",
+  id: "result-id",
+  out_dir: ".testsprite/results/result-id"
+})
+```
 
 ## Related
 
@@ -83,10 +94,10 @@ Rerun quickly: `testsprite_generate_code_and_execute({ projectPath: "/abs/path" 
   <Card title="Modify or Update Tests" href="/mcp/core/modify-tests">
     Learn how to modify and update existing tests
   </Card>
-  <Card title="MCP Testing Workflow" href="/mcp/concepts/workflow">
-    Understand the MCP testing workflow
+  <Card title="Test Running & Monitoring" href="/mcp/core/continuous-monitoring">
+    Run tests automatically on a schedule
   </Card>
   <Card title="MCP Tools Reference" href="/mcp/core/tools">
-    Reference guide for MCP tools and commands
+    Reference guide for MCP tools and parameters
   </Card>
 </Columns>

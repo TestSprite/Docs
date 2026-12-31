@@ -4,17 +4,21 @@ description: "Get TestSprite MCP Server up and running in your IDE in under 2 mi
 icon: "download"
 ---
 
+import EndOfSupport from '/snippets/mcp-end-of-support.mdx';
+
+<EndOfSupport />
+
 ## Prerequisites
 
 Before installing TestSprite MCP Server, ensure you have:
 
 1. **Compatible IDEs**
 2. **TestSprite Account** - [Sign up for free  <Icon icon="arrow-up-right-from-square" size={12} />](https://www.testsprite.com/auth/cognito/sign-up)
-3. **Node.js >= 22** - [Download Node.js  <Icon icon="arrow-up-right-from-square" size={12} />](https://nodejs.org/) (required for running MCP server)
+3. **Node.js 20.19+, 22.13+ or 24+** - [Download Node.js  <Icon icon="arrow-up-right-from-square" size={12} />](https://nodejs.org/) (required for running MCP server; Node.js 23 is not supported)
 
 <AccordionGroup>
   <Accordion title="Which IDEs and editors does TestSprite support?">
-    TestSprite supports **Trae**, **Cursor**, **Claude Code**, **Windsurf**, **VS Code**, and **GitHub Copilot**. Simply install our MCP Server get started.
+    TestSprite supports **Trae**, **Cursor**, **Claude Code**, **Windsurf**, **VS Code**, and **GitHub Copilot**. Any other editor or agent that supports MCP servers works too; see **Other IDEs** below.
   </Accordion>
 
   <Accordion title="How do I check my Node.js version?">
@@ -71,7 +75,7 @@ You can install TestSprite MCP Server in Cursor using either **one-click install
 The easiest way to install TestSprite MCP Server in Cursor:
 
 1. Get your [**API key**](#get-your-api-key). 
-2. Click this [one-click install link  <Icon icon="arrow-up-right-from-square" size={12} />](cursor://anysphere.cursor-deeplink/mcp/install?name=TestSprite&config=eyJjb21tYW5kIjoibnB4IEB0ZXN0c3ByaXRlL3Rlc3RzcHJpdGUtbWNwQGxhdGVzdCIsImVudiI6eyJBUElfS0VZIjoiIn19).
+2. Click this [one-click install link  <Icon icon="arrow-up-right-from-square" size={12} />](cursor://anysphere.cursor-deeplink/mcp/install?name=TestSprite&config=eyJjb21tYW5kIjoibnB4IEB0ZXN0c3ByaXRlL3Rlc3RzcHJpdGUtbWNwQGxhdGVzdCIsImVudiI6eyJURVNUU1BSSVRFX0FQSV9LRVkiOiIifX0=).
 3. **Enter your API key** in Cursor.
 4. Start testing.
 </Tab>
@@ -90,7 +94,7 @@ The easiest way to install TestSprite MCP Server in Cursor:
       "command": "npx",
       "args": ["@testsprite/testsprite-mcp@latest"],
       "env": {
-        "API_KEY": "your-api-key"
+        "TESTSPRITE_API_KEY": "your-api-key"
       }
     }
   }
@@ -98,15 +102,11 @@ The easiest way to install TestSprite MCP Server in Cursor:
 ```
 </Tab>
 </Tabs>
-5. Check if the green dot shows up on the TestSprite MCP server icon, and the tools have been loaded successfully.
-<Frame>
-  <img src="../../images/cursorSuccess.png"  alt="Cursor Success" />
-</Frame>
+5. Check that a green dot shows on the TestSprite MCP server entry and that it lists ten tools.
 
 <br></br>
 <Accordion title="Cursor Sandbox Mode Configuration">
-Cursor Sandbox Mode Configuration
-Cursor has recently updated and by default will run MCP tools in the allowlist in “Run in Sandbox” mode. This mode limits the MCP tools’ functionalities and will prevent successful invocations of TestSprite’s testing procedures.
+By default, Cursor runs allowlisted MCP tools in "Run in Sandbox" mode. The sandbox limits what the TestSprite tools can do, such as reaching an app on your machine or saving test evidence to disk, and tool calls can fail.
 
 To ensure full functionality of TestSprite MCP Server in Cursor:
 
@@ -131,7 +131,7 @@ To ensure full functionality of TestSprite MCP Server in Cursor:
 
     2. **Paste the installation command into your terminal**:
        ```bash
-       claude mcp add TestSprite --env API_KEY=your_api_key -- npx @testsprite/testsprite-mcp@latest
+       claude mcp add TestSprite --env TESTSPRITE_API_KEY=your_api_key -- npx @testsprite/testsprite-mcp@latest
        ```
 
     3. **Replace `your_api_key`** with your actual TestSprite API key
@@ -165,7 +165,7 @@ To ensure full functionality of TestSprite MCP Server in Cursor:
            "command": "npx",
            "args": ["@testsprite/testsprite-mcp@latest"],
            "env": {
-             "API_KEY": "your-api-key"
+             "TESTSPRITE_API_KEY": "your-api-key"
            }
          }
        }
@@ -191,13 +191,13 @@ To ensure full functionality of TestSprite MCP Server in Cursor:
           "command": "npx",
           "args": ["-y", "@testsprite/testsprite-mcp@latest"],
           "env": {
-            "API_KEY": "your-api-key"
+            "TESTSPRITE_API_KEY": "your-api-key"
           }
         }
-      },
+      }
     }
     ```
-    8. After installation, click the `start` button above the TestSprite MCP entry in the `mcp.json` file you have just configured. If the server started with no errors and all the tools have been loaded, you have installed the MCP server successfully.
+    8. After installation, click the `start` button above the TestSprite MCP entry in the `mcp.json` file you have just configured. If the server starts with no errors and shows ten tools, the MCP server is installed.
   </Tab>
 
   <Tab title="Other IDEs">
@@ -210,7 +210,7 @@ To ensure full functionality of TestSprite MCP Server in Cursor:
           "command": "npx",
           "args": ["@testsprite/testsprite-mcp@latest"],
           "env": {
-            "API_KEY": "your-api-key"
+            "TESTSPRITE_API_KEY": "your-api-key"
           }
         }
       }
@@ -222,16 +222,15 @@ To ensure full functionality of TestSprite MCP Server in Cursor:
 ## Installation Verification
 
 ### Success Indicators
-- Your AI assistant can see **TestSprite MCP tools** 
-- No **"command not found"** errors  
-- Ready to start testing your projects  
+- Your AI assistant lists **ten TestSprite tools**, from `testsprite_read` to `testsprite_delete`
+- No **"command not found"** errors
 
 ### Quick Test
 Try prompting:
-```json icon="file-lines"
-Help me test this project with TestSprite.
+```text icon="file-lines"
+Use TestSprite to show which account my API key belongs to.
 ``` 
-Your assistant should offer to use TestSprite MCP tools.
+Your assistant calls `testsprite_read` with `{ "resource": "auth" }` and answers with your account. If it reports that the key is missing or invalid, see [API Key Issues](../troubleshooting/ide-configuration-issues#api-key-issues).
 
 ## Uninstallation
 
@@ -239,3 +238,5 @@ To remove TestSprite MCP Server:
 
 1. **Remove the configuration** from your IDE's MCP settings
 2. **Restart your IDE**
+
+Your projects, tests and results stay in your TestSprite account.

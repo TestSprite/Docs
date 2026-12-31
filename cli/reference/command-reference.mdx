@@ -53,14 +53,15 @@ Create the project first, then give it an environment. The first environment bec
 
 ```bash
 testsprite project create --type frontend --name "Storefront"
-testsprite project env create "$PROJECT_ID" --name staging --url https://staging.example.com
-testsprite project env list "$PROJECT_ID"
-testsprite project env get "$PROJECT_ID" staging
+testsprite project env create --project "$PROJECT_ID" --name staging --url https://staging.example.com
+testsprite project env list --project "$PROJECT_ID"
+testsprite project env get staging --project "$PROJECT_ID"
 ```
 
 - `project list` and `project get <id>` show project metadata. `project update` accepts a name, agent instructions and frontend locator preferences. Use `project delete <id> --confirm` to permanently remove a project.
-- `project env create` takes `--url`; for a frontend on this machine, `--local <port>` is shorthand for `--url http://localhost:<port>`. A backend project's environment must point at a publicly deployed API. On a frontend environment set `--sign-in public|account|otp|manual`; use `--username` and `--password-file` for a test account. Change an existing environment's sign-in mode in the Portal.
-- `project env update <project-id> <name>` can change the URL, account credentials, variables or name. `--var KEY=VALUE` sets a non-secret value. Use `project env set-default <project-id> <name>` to switch the default and `project env delete <project-id> <name> --confirm` to remove an environment.
+- Every `project env` command takes `--project <id>`. Without it, the CLI uses `TESTSPRITE_PROJECT_ID`, then the project last used in this folder.
+- `project env create` takes `--url`; for a frontend on this machine, use a loopback address such as `--url http://localhost:<port>`. A backend project's environment must point at a publicly deployed API. On a frontend environment set `--sign-in public|account|otp|manual`; use `--username` and `--password-file` for a test account. Change an existing environment's sign-in mode in the Portal.
+- `project env update <name>` can change the URL, account credentials, variables or name. `--var KEY=VALUE` sets a non-secret value. Use `project env set-default <name>` to switch the default and `project env delete <name> --confirm` to remove an environment.
 - On a backend environment, `create` and `update` accept `--auth none|bearer|basic|apikey`, `--credential-file <path>`, repeatable `--header "Name: value"`, `--header-file <path>`, or `--auto-auth-file <path>` for a sign-in that refreshes the credential. Reads redact secrets.
 
 See [Environments](/cli/core/environments) for sign-in examples.
@@ -103,8 +104,6 @@ A project selector excludes positional test IDs and list selection. With no sele
 | --- | --- |
 | `--env <name>` | Use this environment's URL and settings for a project or named tests. The default is the project's default environment. A loopback environment opens a tunnel and implies waiting. |
 | `--tunnel-client <id>` | Attach a run on a local environment to a tunnel started with `tunnel start` instead of opening one. `--no-wait` refuses a launch needing an automatic tunnel. |
-| `--skip-preflight` | Skip the check that a local environment's app is listening before its tunnel opens. |
-| `--no-cancel-on-interrupt` | Leave unfinished work running when a tunnel owned by a project/named invocation closes. Steps needing that tunnel can then fail. |
 | `--allow-empty` | Accept zero dispatched tests for a project or multi-ID batch. The default is exit 5. |
 | `--wait`, `--timeout <s>` | Wait for the execution, including later integration results. One deadline covers all executions (1–3600 seconds). Default 600 seconds, or 1200 for a project/named launch through a tunnel. Lists default to 600 in either case. |
 | `--max-concurrency <n>` | Limit server dispatch per execution. Project/multiple IDs use 1–100, default 50 (tunnel 1–15, default 5). A single named test defaults to 5. Lists use 1–50, default 10 (tunnel 1–10, default 5). |

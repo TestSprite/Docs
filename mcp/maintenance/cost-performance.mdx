@@ -4,39 +4,67 @@ description: "Understand cost and performance considerations when using TestSpri
 icon: "money-bills"
 ---
 
+import EndOfSupport from '/snippets/mcp-end-of-support.mdx';
+
+<EndOfSupport />
+
 ## Goals
 Keep feedback fast and costs predictable while maintaining strong coverage.
 
 ## Cost Controls
-- **Scope smartly**: Use `testScope: "diff"` for day-to-day iteration; target subsets with `testIds` for quick loops
-- **Run frequency**: Schedule nightly full runs; run diffs on PRs; use `rerun` to validate fixes without re-planning
-- **Reports-first**: Review reports to avoid unnecessary re-executions
-- **Artifact retention**: Retain only what you need (screenshots/videos) for CI retention windows
+- **Check your balance**: Ask your assistant how many credits you have left. Reading anything from TestSprite is free
+- **Preview first**: A preview (`dry_run`) shows which tests would run and the estimated credits before anything is charged
+- **Scope smartly**: Run a few tests by `test_ids` or a test list while iterating; run the whole project before you merge
+- **Read before you rerun**: A result usually says whether the product or the test is wrong. Rerunning without reading it spends credits for the same answer
+- **Cancel what you don't need**: A run cancelled before it finished is refunded
+- **Mind the device**: A larger device size costs more credits per run
+- **Mind the schedule**: Every scheduled run is billed like any other. Schedule a test list, not the whole project, when a subset is enough
 
 ## Performance Tips
-- **Local readiness**: Ensure apps start quickly and are reachable on the specified `localPort`; pre-warm test data or seed databases for faster setup
-- **Selector stability**: Prefer role/label-based selectors to reduce retries and timeouts
-- **Parallelization**: Keep tests independent for parallel execution in CI
-- **Deterministic data**: Use stable fixtures to avoid slow flaky retries
+- **Local readiness**: For a local environment, start your app before the run and keep it running. Seed the data your tests need
+- **Concurrency**: Each environment has a limit on how many frontend tests run at once (`max_concurrency`: 1 to 100, or 1 to 5 for a local environment). Raise it for faster runs if your app can take the load
+- **Sign in once**: For a frontend project, turn on `login_once` so a run signs in once and shares the session across its tests
+- **Don't block on long runs**: Your assistant can start a run, keep working, and check on it later
 
 ## Suggested Defaults
-- **PRs**: diff scope, targeted `testIds` on critical changes
-- **Main branch**: daily full run, artifact retention 7 days
-- **Hotfixes**: focused reruns on impacted suites
+- **While coding**: the tests for what you changed, against your local environment
+- **Pull requests**: the tests for the change, plus a smoke list
+- **Main branch**: a nightly scheduled run of the whole project on staging
+- **Production**: a scheduled smoke list
 
 ## Useful Flows
 
-Common code patterns for efficient test execution and cost optimization. Use these flows to target specific changes, run subsets, and quickly validate fixes without full regeneration.
+Common calls for keeping cost and time under control.
 
 <CodeGroup>
-```javascript Diff-only execution
-testsprite_bootstrap({ testScope: "diff", ... })
+```javascript Check credits
+testsprite_read({ resource: "usage" })
+```
+```javascript Preview a run
+testsprite_run({
+  action: "start",
+  project_id: "your-project-id",
+  dry_run: true
+})
 ```
 ```javascript Subset during iteration
-testsprite_generate_code_and_execute({ testIds: ["TC005", "TC010"] })
+testsprite_run({
+  action: "start",
+  test_ids: ["test-id-1", "test-id-2"]
+})
 ```
-```javascript Rerun without re-planning
-testsprite_generate_code_and_execute({ projectPath: "/abs/path" })
+```javascript Cancel a run
+testsprite_run({
+  action: "cancel",
+  run_ids: ["run-id"]
+})
+```
+```javascript Raise concurrency
+testsprite_env({
+  action: "update",
+  name: "staging",
+  max_concurrency: 10
+})
 ```
 </CodeGroup>
 
@@ -50,9 +78,9 @@ testsprite_generate_code_and_execute({ projectPath: "/abs/path" })
     Learn how to modify and update existing tests
   </Card>
   <Card title="MCP Tools Reference" href="/mcp/core/tools">
-    Reference guide for MCP tools and commands
+    Reference guide for MCP tools and parameters
   </Card>
-  <Card title="Healing & Observability" href="/mcp/concepts/healing-observability">
-    Understand automatic healing and test observability
+  <Card title="Observability" href="/mcp/concepts/observability">
+    Understand test results and evidence
   </Card>
 </Columns>

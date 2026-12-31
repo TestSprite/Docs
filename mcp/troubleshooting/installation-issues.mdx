@@ -4,6 +4,10 @@ description: "Solutions to common installation problems with TestSprite MCP Serv
 icon: "file-import"
 ---
 
+import EndOfSupport from '/snippets/mcp-end-of-support.mdx';
+
+<EndOfSupport />
+
 ## Command Not Found
 
 If you experience issues about **`npx @testsprite/testsprite-mcp@latest` command not found**. Please follow the solution below:
@@ -41,7 +45,7 @@ If you experience issues about **`npx @testsprite/testsprite-mcp@latest` command
     <Tabs>
       <Tab title="Direct package installation">
         ```bash
-        npm install -g @testsprite/mcp-server
+        npm install -g @testsprite/testsprite-mcp@latest
         testsprite-mcp --version
         ```
       </Tab>
@@ -140,16 +144,16 @@ If you experience issues about **Permission denied when installing `@testsprite/
 
 ## Node.js Version Compatibility
 
-If you experience issues about **TestSprite MCP Server requires Node.js 22+**. Please follow the solution below:
+If the server fails to start with an **unsupported Node.js version** error, please follow the solution below:
 
-<Note>Node.js 22 is required for optimal compatibility with TestSprite MCP Server features and dependencies.</Note>
+<Note>TestSprite MCP Server runs on Node.js 20.19 or later in the 20 line, 22.13 or later in the 22 line, and 24 or later. Node.js 23 and other odd-numbered releases are not supported.</Note>
 
 <Steps>
   <Step title="Check current version">
     ```bash
     node --version
     ```
-    If version is below 22, **upgrade Node.js**
+    If your version is outside the supported range, **install a supported Node.js**. The examples below install Node.js 22.
 
     <Tabs>
     <Tab title="nvm (Recommended)">
@@ -176,7 +180,7 @@ If you experience issues about **TestSprite MCP Server requires Node.js 22+**. P
     </Tab>
     
     <Tab title="Direct Download">
-    Visit [Node.js Official Site <Icon icon="arrow-up-right-from-square" size={12} />](https://nodejs.org/) and download Node.js 22 LTS
+    Visit [Node.js Official Site <Icon icon="arrow-up-right-from-square" size={12} />](https://nodejs.org/) and download a supported LTS release (22 or 24)
     
     Follow the installer instructions for your operating system.
     </Tab>

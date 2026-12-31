@@ -4,84 +4,150 @@ description: "Set up continuous test execution and monitoring for your projects.
 icon: "chart-pie"
 ---
 
+import EndOfSupport from '/snippets/mcp-end-of-support.mdx';
+
+<EndOfSupport />
+
 ## Overview
 
-Continuous monitoring enables you to automatically run your MCP tests against deployed environments on a regular schedule. This ensures your production applications remain stable and helps you catch issues before they impact users.
+Continuous monitoring runs your tests against a deployed environment on a regular schedule, with nobody at the keyboard. It tells you when production stops working before your users do.
 
 <Info>
-**Two-Step Process:** Setting up continuous monitoring involves first deploying your tests to production, then configuring automated schedules.
+**Two-Step Process:** First run your tests against the deployed environment, then put them on a schedule.
 </Info>
 
 ## Prerequisites
 
 Before setting up continuous monitoring, ensure you have:
 
-- Successfully created and tested your MCP tests
-- Access to your deployed application URL (staging, testing, or production)
-- Appropriate permissions to the TestSprite web portal
+- A project with tests that pass
+- An environment for your deployed application (staging or production) with a public URL
+- A plan that includes schedules
 
-## Step 1: Deploy Tests to Production
+## Step 1: Run Your Tests Against the Deployed Environment
 
-First, you need to deploy your locally created MCP tests to run against your deployed environment.
+First, confirm your tests pass against the deployed app. Ask your AI assistant:
 
-        <Frame>
-        <img src="../../images/select-deploy.png"  alt="plan" />
-        </Frame>
-        <br />
+```text
+Add a TestSprite environment named production at https://app.example.com, then run the project's tests against it.
+```
 
-<Card title="Deploy Your Tests" icon="paper-plane" href="/mcp/core/deploy-to-production">
-  Follow the complete deployment workflow to push your local MCP tests to the web portal and configure them to run against your deployed application.
-</Card>
+The assistant adds the environment and runs the tests on it:
 
+```javascript
+testsprite_env({
+  action: "create",
+  name: "production",
+  url: "https://app.example.com"
+})
+
+testsprite_run({
+  action: "start",
+  project_id: "project-id",
+  env: "production"
+})
+```
+
+If the app needs sign-in, give the environment a test account first; your assistant adds it with `testsprite_account`.
 
 ## Step 2: Configure Continuous Monitoring
 
-Once your tests are deployed and running successfully against your production environment, set up automated schedules to monitor your application continuously.
+Once the tests pass against the deployed environment, ask your AI assistant to schedule them:
 
-        <Frame>
-        <img src="../../images/monitoring-overview.png"  alt="plan" />
-        </Frame>
-        <br />
+```text
+Run the "Production smoke" test list every night at 3am New York time and email oncall@example.com
+```
+
+A schedule runs either a test list or a whole project:
+
+<CodeGroup>
+```javascript A test list
+testsprite_schedule({
+  action: "create",
+  name: "Nightly smoke",
+  target_type: "testList",
+  target_id: "list-id",
+  cron: "0 3 * * *",
+  timezone: "America/New_York",
+  send_to: ["oncall@example.com"]
+})
+```
+```javascript A whole project
+testsprite_schedule({
+  action: "create",
+  name: "Weekly full run",
+  target_type: "project",
+  target_id: "your-project-id",
+  env: "production",
+  cron: "0 6 * * 1"
+})
+```
+</CodeGroup>
+
+- A **project** schedule runs every test in the project each time. `env` picks the environment; without it each run uses the project's default.
+- A **test list** schedule runs the tests in the list, each on the environment the list assigns to its project. Use a list to schedule part of a project.
+- `cron` is a standard 5-field expression (minute, hour, day of month, month, day of week). `0 3 * * *` is every day at 03:00; `0 6 * * 1` is Mondays at 06:00.
+
+<Warning>
+Every scheduled run is a full run and is billed like any other. An hourly schedule runs 24 times a day.
+</Warning>
+
+To change or pause a schedule:
+
+<CodeGroup>
+```javascript Pause
+testsprite_schedule({ action: "update", id: "schedule-id", paused: true })
+```
+```javascript Resume
+testsprite_schedule({ action: "update", id: "schedule-id", paused: false })
+```
+```javascript Change the time
+testsprite_schedule({ action: "update", id: "schedule-id", cron: "0 6 * * 1" })
+```
+```javascript List schedules
+testsprite_read({ resource: "schedule", op: "list" })
+```
+</CodeGroup>
+
+You can also manage schedules in the Portal:
 
 <Card title="Set Up Monitoring & Scheduling" icon="chart-simple" href="/web-portal/maintenance/monitoring">
-  Configure automated test execution schedules to enable 24/7 continuous monitoring of your deployed application.
+  View and edit schedules and their run history in the TestSprite Portal.
 </Card>
 
 ### Key Monitoring Features
 
-Continuous monitoring provides automated test execution with comprehensive tracking and alerting capabilities. The following features help you maintain visibility into your application's health:
-
 | Feature | Description |
 | :--- | :--- |
-| `Automated Execution` | Schedule tests to run daily, weekly, or monthly without manual intervention. |
-| `Proactive Alerts` | Receive immediate notifications when tests fail or performance degrades. |
-| `Historical Tracking` | Monitor trends and identify issues over time with detailed execution history. |
-| `Flexible Scheduling` | Pause, modify, or delete schedules as your monitoring needs evolve. |
+| `Automated Execution` | Run a project or a test list on any cron schedule, in your timezone. |
+| `Email Notifications` | Notify the addresses in `send_to`. |
+| `Historical Tracking` | Every scheduled run keeps its results, videos and steps. Read them from your IDE or the Portal. |
+| `Flexible Scheduling` | Pause, resume, change or delete a schedule at any time. |
 
 ## Best Practices
 
 <AccordionGroup>
   <Accordion title="Start with Stable Tests">
-    Ensure your tests run reliably before scheduling them. Flaky tests lead to alert fatigue and reduce confidence in your monitoring.
+    Ensure your tests pass reliably before scheduling them. Tests that fail on and off lead to alert fatigue.
   </Accordion>
-  
+
   <Accordion title="Choose Appropriate Frequency">
-    Balance monitoring coverage with resource usage. Critical applications may need hourly checks, while others can be monitored daily or weekly.
+    Balance coverage with credits. A small smoke list can run hourly; the full project is usually enough nightly or weekly.
   </Accordion>
-  
-  <Accordion title="Configure Smart Alerts">
-    Set up notification channels that match your team's workflow. Consider using different channels for different severity levels.
+
+  <Accordion title="Schedule a List, Not Everything">
+    Put the critical paths in a test list and schedule that. A project schedule always runs every test in the project.
   </Accordion>
-  
+
   <Accordion title="Review Results Regularly">
-    Even with automation, periodically review test results and execution trends to identify patterns and opportunities for improvement.
+    Even with automation, look at the results from time to time. Ask your assistant for the failed results of the latest scheduled run.
   </Accordion>
-  
+
   <Accordion title="Keep Tests Updated">
-    As your application evolves, update your test schedules accordingly. Remove obsolete tests and add new ones for new features.
+    When a feature changes, ask the agent to update its tests, and add new tests to the scheduled list.
   </Accordion>
 </AccordionGroup>
 
 <Warning>
-**Important:** Always test your monitoring setup on a non-production environment first to ensure tests run correctly and notifications work as expected.
+**Important:** A scheduled run cannot reach an app on your own machine. Schedule tests against an environment with a public URL, and try the schedule on staging before production.
 </Warning>

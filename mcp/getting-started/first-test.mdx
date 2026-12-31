@@ -1,10 +1,14 @@
 ---
 title: "First MCP Test"
-description: "Experience the magic of TestSprite MCP Server with your first automated test in under 10 minutes."
+description: "Set up a project, get your first tests and run them, all from your IDE's chat."
 icon: "play"
 ---
 
-By the end of this guide, you'll have run your first **automated test suite**, seen AI generate comprehensive test plans, watched tests execute in the cloud, received detailed test reports, and applied **automatic bug fixes**.
+import EndOfSupport from '/snippets/mcp-end-of-support.mdx';
+
+<EndOfSupport />
+
+By the end of this guide, you'll have a TestSprite project, a set of tests written by TestSprite's agent, a finished test run with results, and a fix for the first failure.
 
 <Info>
 Before starting, ensure you have [TestSprite MCP Server installed](../../mcp/getting-started/installation) and **your IDE open**.
@@ -12,7 +16,7 @@ Before starting, ensure you have [TestSprite MCP Server installed](../../mcp/get
 
 ## Step 1: Prepare Your Project
 
-**Start Your Application** - Make sure your application is running locally:
+**Start Your Application** - Make sure your application is running and note its URL:
 
 ```bash Example
 # For frontend applications (examples)
@@ -22,136 +26,137 @@ npm run dev          # Usually runs on port 3000, 5173, or 8080
 node index.js        # Usually runs on port 8000, 3001, or 4000
 ```
 
-``` text Project Structure Example expandable
-my-project/
-├── frontend/          # React, Vue, Angular, etc.
-│   ├── src/
-│   ├── package.json
-│   └── ...
-├── backend/           # Node.js, Python, etc.
-│   ├── app.py
-│   ├── requirements.txt
-│   └── ...
-├── README.md
-└── package.json
-```
+A deployed URL such as `https://staging.example.com` works as well. For a frontend app on your machine, TestSprite reaches it through a secure tunnel that opens automatically for the length of the run.
+
+If your app requires login, prepare a test account and save its password in a file outside version control, for example `./staging-pw.txt`. You give your assistant the file's path, so the password never appears in the chat.
+
+For a backend project, have your API specification ready (for example `openapi.yaml`).
 
 ## Step 2: The Magic Command
 
 Open **your IDE Chat** and follow these steps:
 1. **Open** a new chat window in your IDE
-2. **Type** the magic command:
+2. **Type** the magic command, with your app's URL:
 
 ```text icon="file-lines"
-Can you test this project with TestSprite?
+Can you test this project with TestSprite? The app runs at http://localhost:5173.
 ```
 
-3. Drag and drop your project folder into the chat if you'd like to test a specific sub-project
-4. Press  <kbd>⇧ Enter</kbd>
+3. Press  <kbd>⇧ Enter</kbd>
 
-That's it! Your AI assistant will now take over and guide you through the entire testing process.
-
-
+Your AI assistant takes it from here. It asks you for anything it is missing and shows you the proposed tests before they are saved.
 
 ## Step 3: Configuration (Required)
 
-  <Frame>
-    <img src="../../images/testing-config.png"  alt="config" />
-  </Frame>
+Your assistant sets up the project from what you told it. It needs four things:
 
-  <Note>The Testing Configuration page will open in your browser. Complete the setup here to continue your test.</Note>
+1. **Testing Type** - A project is either frontend or backend.
 
-When the bootstrap tool opens, you must configure:
+    - **Frontend**: Tests your UI and user flows (e.g. buttons, forms, navigation) in a real browser.
+    - **Backend**: Tests your APIs, services, or server logic.
 
-1. **Testing Type**
-  <Frame>
-    <img src="../../images/testing-type.png"  alt="type" />
-  </Frame>
-  <Tabs>
-    <Tab title="Mode">
-    - **Frontend**: Select this if you want to test your UI and user flows (e.g. buttons, forms, navigation).
+    ```json testsprite_project
+    { "action": "create", "type": "frontend", "name": "Checkout" }
+    ```
 
-    - **Backend**: Select this if you want to test your APIs, services, or server logic.
-    </Tab>
-    <Tab title="Scope">
-    - **Codebase**: Runs tests against the entire project. Use this if you want a full test sweep or haven’t run MCP before.
-    - **Code Diff**: Runs tests only against your recent changes (uncommitted Git changes). Use this to quickly validate new work without testing everything again.
-    </Tab>
-  </Tabs>
+2. **Application URLs** - An environment is a named URL your tests run against. A project can have several, such as `local` and `staging`.
 
+    ```json testsprite_env
+    { "action": "create", "name": "local", "url": "http://localhost:5173" }
+    ```
 
-2. **Test Account Credentials** - If your app requires login:
+3. **Test Account Credentials** - If your app requires login:
 
 <Tabs>
   <Tab title="Frontend">
-    <Frame>
-    <img src="../../images/credential-frontend.png"  alt="credential" />
-  </Frame>
-  ```json Crediential Examples
-    Username: test@example.com
-    Password: your-test-password
-    ```
+  Tell your assistant the username and the path of the password file. It saves an account that the tests sign in as:
+
+  ```json testsprite_account
+  {
+    "action": "create",
+    "account": "main",
+    "env": "local",
+    "username": "test@example.com",
+    "password_file": "./staging-pw.txt"
+  }
+  ```
   </Tab>
   <Tab title="Backend">
-    <Frame>
-    <img src="../../images/credential-backend.png"  alt="credential" />
-  </Frame>
-  
+  Backend authentication is part of the environment. The credential is read from a file:
+
 | Authentication Type | Description |
 | :--- | :--- |
-| <kbd>Basic</kbd> | Uses username & password |
-| <kbd>Bearer</kbd> | Secure token-based authentication |
-| <kbd>API-key</kbd> | Uses a unique API key for access |
-| <kbd>None</kbd> | No authentication required |
-  
+| <kbd>basic</kbd> | Uses username & password |
+| <kbd>bearer</kbd> | Token-based authentication |
+| <kbd>apikey</kbd> | Uses an API key for access |
+| <kbd>none</kbd> | No authentication required |
+
+  ```json testsprite_env
+  {
+    "action": "create",
+    "name": "local",
+    "url": "http://localhost:4000",
+    "auth": "bearer",
+    "credential_file": "./api-token.txt"
+  }
+  ```
   </Tab>
 </Tabs>
 
-3. **Application URLs:**
-
-<Frame>
-  <img src="../../images/testing-portal.png"  alt="portal" />
-</Frame>
-``` text URL Examples
-Frontend: http://localhost:5173
-Backend: http://localhost:4000
-```
-
-4. **Product Requirements Document** 
-
-<Frame>
-  <img src="../../images/testing-prd.png"  alt="prd" />
-</Frame>
-
-Upload existing PRD (required). Even a draft or low-quality PRD is fine. TestSprite AI will generate a normalized PRD based on your upload.
+4. **Product Requirements Document** - Optional for a frontend project, where TestSprite's agent can explore the running app. If you have a PRD, even a draft, tell your assistant where it is and the agent reads it. A backend project needs its API specification.
 
 ## Step 4: The Automated Workflow
 
-Your AI assistant will automatically handle the **entire testing process** by running through these steps. It takes care of everything from understanding your project to running the actual tests, so you don't have to do any of the work manually.
+With the project set up, your assistant works through these steps:
 
-Learn more about details steps at [Testing Workflow](../concepts/workflow).
+<Steps>
+  <Step title="Ask TestSprite's agent for tests">
+    Your assistant passes your request, and any documents, to the agent:
+
+    ```json testsprite_agent
+    {
+      "action": "plan",
+      "request": "Cover the main user flows of this app",
+      "files": ["docs/prd.md"]
+    }
+    ```
+
+    The agent explores your app and comes back with a proposed test plan. If it needs something from you first, your assistant relays the question and sends your answer with action `reply`.
+  </Step>
+  <Step title="Review and apply the plan">
+    Your assistant shows you the proposed tests. If they look right, it applies the plan, which saves the tests to your project:
+
+    ```json testsprite_agent
+    { "action": "apply" }
+    ```
+
+    If something is off, say what to change and your assistant sends it back with `{ "action": "reject", "reason": "..." }`. The agent revises the plan.
+  </Step>
+  <Step title="Run the tests">
+    ```json testsprite_run
+    { "action": "start", "project_id": "your-project-id", "env": "local" }
+    ```
+
+    To see which tests would run and the estimated credits first, ask for a preview. Your assistant adds `"dry_run": true`, and nothing starts or is charged.
+  </Step>
+  <Step title="Wait for the verdict">
+    A full run can take several minutes. Your assistant keeps following it with `testsprite_wait` until every test has a result.
+  </Step>
+</Steps>
+
+Learn more about each step at [Testing Workflow](../concepts/test-type-lifecycle).
 
 ## Step 5: Review Test Results
 
-After testing, you'll find these files in your project:
+When the run finishes, your assistant summarizes it: how many tests passed, failed or were blocked, and a link to the run in the TestSprite Portal.
 
-``` text Expandable After Testing Project Structure Example expandable
-testsprite_tests/
-├── tmp/
-│   ├── prd_files/                 # Uploaded PRD files
-│   ├── config.json               # Test configuration
-│   ├── code_summary.json         # Code analysis
-│   ├── report_prompt.json        # AI analysis data
-│   └── test_results.json         # Detailed test results
-├── standard_prd.json             # Normalized PRD
-├── TestSprite_MCP_Test_Report.md # Human-readable report
-├── TestSprite_MCP_Test_Report.html # HTML report
-├── TC001_Login_Success_with_Valid_Credentials.py
-├── TC002_Login_Failure_with_Invalid_Credentials.py
-└── ...                           # Additional test files
+Your tests and results are stored in your TestSprite project, not in your repository. For each failed test, your assistant can read the full result:
+
+```json testsprite_read
+{ "resource": "result", "op": "get", "id": "your-result-id" }
 ```
 
-**Understanding Test Results** - The test report shows overall coverage, pass rate, failed tests with detailed failure analysis, and categories (Functional, UI/UX, Security, Performance).
+A result carries the verdict, the error, the likely cause and fix, every step, and a video of the run. Ask your assistant to download the evidence and it saves the video, screenshots and steps to a folder you name, using `out_dir`.
 
 ## Step 6: Automatic Bug Fixes
 
@@ -161,50 +166,23 @@ testsprite_tests/
 Please fix the codebase based on TestSprite testing results.
 ```
 
-The AI will analyze failing tests, identify problematic code sections, apply targeted fixes automatically, re-run tests to verify fixes, and iterate until issues are resolved.
+Your assistant reads each failed result, finds the code responsible, fixes it, and runs the failed tests again to confirm.
+
+Your assistant fixes your application code, never the tests. If a test itself is wrong, ask for the change in chat and your assistant passes it to TestSprite's agent, or edit the test in the Portal.
 
 ## Example Output
 
-**Test Plan Generated:**
-```json Expandable Test Plan Example expandable
+**Run Summary** (illustrative values):
+```json Run Summary Example expandable
 {
-  "testCases": [
-    {
-      "id": "TC001",
-      "title": "User Authentication Login",
-      "description": "Test user login with valid credentials",
-      "category": "Functional",
-      "priority": "High",
-      "steps": [
-        "Navigate to login page",
-        "Enter valid username and password",
-        "Click login button",
-        "Verify successful login"
-      ]
-    }
-    // ... 17 more test cases
-  ]
-}
-```
-
-**Test Report Summary:**
-```json Expandable Test Report Summary Example expandable
-{
-  "summary": {
-    "totalTests": 18,
-    "passed": 12,
-    "failed": 6,
-    "passRate": "67%",
-    "coverage": "85%"
-  },
-  "failures": [
-    {
-      "testId": "TC005",
-      "title": "Admin Panel Access",
-      "error": "Button not found: #admin-delete-btn",
-      "recommendation": "Add missing delete button in admin panel"
-    }
-  ]
+  "runs": [
+    { "runId": "run_abc123", "portalUrl": "https://www.testsprite.com/..." }
+  ],
+  "results": [
+    { "resultId": "res_001", "runId": "run_abc123", "status": "passed", "title": "Login succeeds with valid credentials" },
+    { "resultId": "res_002", "runId": "run_abc123", "status": "failed", "title": "Guest can complete checkout" }
+  ],
+  "summary": { "total": 2, "passed": 1, "failed": 1 }
 }
 ```
 
@@ -212,19 +190,19 @@ The AI will analyze failing tests, identify problematic code sections, apply tar
 
 <AccordionGroup>
   <Accordion title="Ensure Apps Are Running">
-  Frontend and backend should be accessible on standard ports
-  </Accordion>
-
-  <Accordion title="Project Structure">
-    Include README with setup instructions and descriptive folder names
+  The URL you gave must answer for the whole run. Keep your dev server running until the run finishes.
   </Accordion>
 
   <Accordion title="Test Credentials">
-    Prepare test user accounts with non-production data
+    Use a dedicated test account with non-production data, and keep its password in a file that is not committed.
   </Accordion>
 
-   <Accordion title="Review Generated Files">
-    Check the generated PRD and test plan for accuracy
+   <Accordion title="Review the Plan">
+    Read the proposed tests before applying. Rejecting a plan with a clear reason is cheaper than running tests you don't want.
+  </Accordion>
+
+  <Accordion title="Preview Before a Large Run">
+    Ask for a preview to see the tests that would run and the estimated credits. Ask "how many TestSprite credits do I have?" to check your balance.
   </Accordion>
 </AccordionGroup>
 

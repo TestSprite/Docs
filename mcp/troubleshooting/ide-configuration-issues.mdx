@@ -4,6 +4,10 @@ description: "Solutions to IDE configuration problems with TestSprite MCP Server
 icon: "code"
 ---
 
+import EndOfSupport from '/snippets/mcp-end-of-support.mdx';
+
+<EndOfSupport />
+
 ## MCP Server Not Detected in IDE
 
 If you experience issues where your **IDE doesn't recognize TestSprite MCP Server**, please follow the solution below:
@@ -22,13 +26,13 @@ If you experience issues where your **IDE doesn't recognize TestSprite MCP Serve
     VS Code Quick Check Commands
     ```bash expandable
     # VS Code project-level settings (check current directory)
-    cat .vscode/settings.json | jq .
+    cat .vscode/mcp.json | jq .
 
     # VS Code global-level settings
     # macOS
-    cat ~/Library/Application\ Support/Code/User/settings.json | jq .
+    cat ~/Library/Application\ Support/Code/User/mcp.json | jq .
     # Linux
-    cat ~/.config/Code/User/settings.json | jq .
+    cat ~/.config/Code/User/mcp.json | jq .
     ```
     </Tab>
 
@@ -48,14 +52,14 @@ If you experience issues where your **IDE doesn't recognize TestSprite MCP Serve
     VS Code Quick Check Commands
     ```powershell expandable
     # VS Code project-level settings (check current directory)
-    Get-Content .vscode\settings.json | ConvertFrom-Json
+    Get-Content .vscode\mcp.json | ConvertFrom-Json
     # Command Prompt
-    type .vscode\settings.json | jq .
+    type .vscode\mcp.json | jq .
     
     # VS Code global-level settings
-    Get-Content "$env:APPDATA\Code\User\settings.json" | ConvertFrom-Json
+    Get-Content "$env:APPDATA\Code\User\mcp.json" | ConvertFrom-Json
     # Command Prompt
-    type "%APPDATA%\Code\User\settings.json" | jq .
+    type "%APPDATA%\Code\User\mcp.json" | jq .
     ```
     </Tab>
     </Tabs>
@@ -110,9 +114,9 @@ If you experience issues where your **IDE doesn't recognize TestSprite MCP Serve
 | :--- | :--- | :--- |
 | <kbd>Cursor</kbd> | `.cursor/mcp.json` | `~/.cursor/mcp.json` (macOS/Linux) |
 | | | `%USERPROFILE%\.cursor\mcp.json` (Windows) |
-| <kbd>VS Code</kbd> | `.vscode/settings.json` | `~/Library/Application Support/Code/User/settings.json` (macOS) |
-| | | `~/.config/Code/User/settings.json` (Linux) |
-| | | `%APPDATA%\Code\User\settings.json` (Windows) |
+| <kbd>VS Code</kbd> | `.vscode/mcp.json` | `~/Library/Application Support/Code/User/mcp.json` (macOS) |
+| | | `~/.config/Code/User/mcp.json` (Linux) |
+| | | `%APPDATA%\Code\User\mcp.json` (Windows) |
 
     <Note>Project-level configuration takes precedence over global configuration</Note>
 
@@ -122,7 +126,7 @@ If you experience issues where your **IDE doesn't recognize TestSprite MCP Serve
     <Tab title="macOS/Linux">
     1. **Check if files exist:**
     ```bash
-    ls -la .cursor/mcp.json ~/.cursor/mcp.json .vscode/settings.json
+    ls -la .cursor/mcp.json ~/.cursor/mcp.json .vscode/mcp.json
     ```
 
     2. **Create directories if missing:**
@@ -142,12 +146,12 @@ If you experience issues where your **IDE doesn't recognize TestSprite MCP Serve
     ```powershell expandable
     Test-Path .cursor\mcp.json
     Test-Path "$env:USERPROFILE\.cursor\mcp.json"
-    Test-Path .vscode\settings.json
+    Test-Path .vscode\mcp.json
     
     # Command Prompt
     if exist .cursor\mcp.json echo File exists
     if exist "%USERPROFILE%\.cursor\mcp.json" echo File exists
-    if exist .vscode\settings.json echo File exists
+    if exist .vscode\mcp.json echo File exists
     ```
 
     2. **Create directories if missing:**
@@ -187,7 +191,7 @@ If you experience issues where your **IDE doesn't recognize TestSprite MCP Serve
           "command": "npx",
           "args": ["@testsprite/testsprite-mcp@latest"],
           "env": {
-            "API_KEY": "your-api-key"
+            "TESTSPRITE_API_KEY": "your-api-key"
           }
         }
       }
@@ -199,12 +203,12 @@ If you experience issues where your **IDE doesn't recognize TestSprite MCP Serve
     VS Code Required Configuration Format
     ```json expandable
     {
-      "mcp.servers": {
-        "TestSprite": {
+      "servers": {
+        "testsprite": {
           "command": "npx",
-          "args": ["@testsprite/testsprite-mcp@latest"],
+          "args": ["-y", "@testsprite/testsprite-mcp@latest"],
           "env": {
-            "API_KEY": "your-api-key"
+            "TESTSPRITE_API_KEY": "your-api-key"
           }
         }
       }
@@ -227,17 +231,17 @@ If you experience issues where your **IDE doesn't recognize TestSprite MCP Serve
   </Accordion>
 
   <Accordion title="Wrong property name">
-    If there's an error about server configuration not being recognized in Cursor, make sure you're using the correct property name. For Cursor, use `"mcpServers"` instead of `"servers"`. VS Code uses `"mcp.servers"`.
+    If there's an error about server configuration not being recognized in Cursor, make sure you're using the correct property name. Cursor uses `"mcpServers"`. VS Code uses `"servers"` in its `mcp.json` file.
   </Accordion>
 
   <Accordion title="Missing required fields">
-    If there's an error about incomplete server configuration with no `env` section, ensure you include all required fields: `command`, `args`, and `env`. The `env` section is necessary for passing the API key to TestSprite.
+    If there's an error about incomplete server configuration with no `env` section, ensure you include all required fields: `command`, `args`, and `env`. The `env` section passes your API key to TestSprite as `TESTSPRITE_API_KEY`.
   </Accordion>
 </AccordionGroup>
 
 ### Test Your Configuration
 ```bash
-npx @testsprite/testsprite-mcp --version
+npx @testsprite/testsprite-mcp@latest --version
 ```
 
 ## API Key Issues
@@ -245,6 +249,14 @@ npx @testsprite/testsprite-mcp --version
 If you experience issues about **Invalid or missing API key**, please follow the solution below:
 
 <Steps>
+  <Step title="Check which key the server is using">
+    Ask your assistant:
+    ```text icon="file-lines"
+    Use TestSprite to show which account my API key belongs to.
+    ```
+    It calls `testsprite_read` with `{ "resource": "auth" }`. A valid key returns your account and what the key is allowed to do. If the key is missing or rejected, continue below.
+  </Step>
+
   <Step title="Get API key">
     - Visit [TestSprite Dashboard <Icon icon="arrow-up-right-from-square" size={12} />](https://testsprite.com/dashboard)
     - Go to `Settings > API Keys`
@@ -252,10 +264,11 @@ If you experience issues about **Invalid or missing API key**, please follow the
   </Step>
 
   <Step title="Update configuration">
+    The key goes in the `env` section of the TestSprite entry, under the name `TESTSPRITE_API_KEY`. Restart the MCP server (or your IDE) after changing it.
     ```json
     {
       "env": {
-        "API_KEY": "sk-user-abcd1234efgh5678ijkl"
+        "TESTSPRITE_API_KEY": "sk-member-abcd1234efgh5678ijkl"
       }
     }
     ```

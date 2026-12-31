@@ -44,7 +44,7 @@ For a project run or `ci run`, the CLI exits `7` if the receipt fails to confirm
 
 An ordinary wait detaches on Ctrl-C. The execution continues and can still incur charges. Stop it explicitly with `testsprite run cancel "$RUN_ID"`.
 
-A local run that owns its tunnel requests cancellation of unfinished owned executions by default and closes the tunnel on timeout or interrupt. Read the cancellation outcome before starting another run. With `--no-cancel-on-interrupt`, the tunnel still closes and remaining steps that need it can fail. A run borrowing a live tunnel can be followed while the owner keeps it open. [Cancelling Runs](/cli/core/cancelling-runs)
+A local run that owns its tunnel requests cancellation of unfinished owned executions and closes the tunnel on timeout or interrupt. Read the cancellation outcome before starting another run. A run borrowing a live tunnel can be followed while the owner keeps it open. [Cancelling Runs](/cli/core/cancelling-runs)
 
 An interrupt can produce both partial JSON on stdout and an `INTERRUPTED` error with `details.signal` on stderr. Keep them separate. A closed output pipe is handled without an unhandled `EPIPE` error.
 

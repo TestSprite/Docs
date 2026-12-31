@@ -4,11 +4,109 @@ description: "Solutions to test execution problems with TestSprite MCP Server."
 icon: "pause"
 ---
 
+import EndOfSupport from '/snippets/mcp-end-of-support.mdx';
+
+<EndOfSupport />
+
 ## General Test Execution Problems
 
-If you experience issues where **tests fail to run, generate, or execute properly**, please follow the solution below:
+If you experience issues where **tests fail to run, generate, or execute properly**, start by asking your AI assistant to run the built-in diagnostics:
 
-<Note>Most test execution issues can be resolved by completely deleting the generated `/testsprite_tests` directory and re-running the workflow from the beginning. If the problem persists, try reinstalling the TestSprite MCP Server.</Note>
+```text icon="message"
+Run the TestSprite diagnostics and tell me what's wrong.
+```
+
+```json testsprite_read
+{ "resource": "doctor" }
+```
+
+It checks your sign-in, the connection to TestSprite and the installed versions. Most problems fall into one of the cases below.
+
+<AccordionGroup>
+  <Accordion title="The run did not start">
+    - **No credits.** A run that cannot be paid for does not start. Check the balance with `testsprite_read` and `{ "resource": "usage" }`.
+    - **Wrong or missing API key.** `{ "resource": "auth" }` shows which account the key belongs to and what it is allowed to do.
+    - **Nothing matched.** A run started with a `filter` that matches no test name is refused. Check the names with `{ "resource": "test", "op": "list" }`.
+
+    To see what a run would do before it starts, ask for a preview. Nothing runs and nothing is charged:
+
+    ```json testsprite_run
+    { "action": "start", "project_id": "your-project-id", "dry_run": true }
+    ```
+
+    The preview lists the tests that would start, the ones that would be blocked, the environment and its address, and the estimated credits.
+  </Accordion>
+
+  <Accordion title="A test is blocked">
+    A result is `passed`, `failed`, `blocked` or `cancelled`. A `blocked` test never ran, and its result says why. Common reasons:
+
+    - The environment is on `localhost` and the run came from the Portal or a schedule. See [Application Detection Issues](/mcp/troubleshooting/application-detection-issues).
+    - The workspace does not have enough credits for the test.
+
+    Read the reason from the result:
+
+    ```json testsprite_read
+    { "resource": "result", "op": "list", "run_id": "your-run-id", "status": "blocked" }
+    ```
+  </Accordion>
+
+  <Accordion title="A test was held instead of started">
+    A test that is already running in another run is not started a second time. The run reports it as held and names the run that has it. Wait for that run to finish, or cancel it, then start yours again.
+  </Accordion>
+
+  <Accordion title="The run is still in progress">
+    A long run does not fail when the assistant stops waiting. The tool returns the run as still in progress, with its run IDs, and the run continues on TestSprite. Ask your assistant to keep following it:
+
+    ```json testsprite_wait
+    { "run_ids": ["your-run-id"] }
+    ```
+
+    To stop a run instead:
+
+    ```json testsprite_run
+    { "action": "cancel", "run_ids": ["your-run-id"] }
+    ```
+
+    A run cancelled before it finished is refunded.
+  </Accordion>
+
+  <Accordion title="A run against localhost is slow or fails to connect">
+    - The app must be running on the port in the environment's URL for the whole run.
+    - At most 5 tests run at once against an app on your machine. Large suites take longer locally than against a deployed environment.
+    - Keep your IDE open until the run finishes.
+  </Accordion>
+
+  <Accordion title="A test fails and you don't know why">
+    Read the result. It carries the error, the failed step, the likely cause and a suggested fix:
+
+    ```json testsprite_read
+    { "resource": "result", "op": "get", "id": "your-result-id" }
+    ```
+
+    Add `"out_dir"` to download the video, the screenshot of each step and the step list to a folder, and `"failed_only": true` to keep only the steps around the failure:
+
+    ```json testsprite_read
+    {
+      "resource": "result",
+      "op": "get",
+      "id": "your-result-id",
+      "out_dir": ".testsprite/results/your-result-id",
+      "failed_only": true
+    }
+    ```
+
+    If the application is wrong, fix the code and run the test again. If the **test** is wrong, for example after a redesign, ask TestSprite's agent to fix it:
+
+    ```json testsprite_agent
+    {
+      "action": "plan",
+      "request": "The checkout tests fail since the redesign. Fix the tests, and report real bugs."
+    }
+    ```
+  </Accordion>
+</AccordionGroup>
+
+If none of these apply, restart or reinstall the TestSprite MCP Server.
 
     ### Cursor IDE
     <Tabs>
@@ -40,33 +138,22 @@ If you experience issues where **tests fail to run, generate, or execute properl
         pkill -f "Code"
         ```
      
-        2. **Remove existing TestSprite MCP installation**
+        2. **Clear the npm cache**
         ```bash
-        npm uninstall -g @testsprite/testsprite-mcp
         npm cache clean --force
         ```
 
-        3. **Clear VS Code workspace cache (optional)**
-        ```bash
-        rm -rf .vscode/.mcp-cache 2>/dev/null || true
-        ```
-
-        4. **Reinstall latest version**
-        ```bash
-        npm install -g @testsprite/testsprite-mcp@latest
-        ```
-
-        5. **Verify installation**
+        3. **Verify the latest version runs**
         ```bash
         npx @testsprite/testsprite-mcp@latest --version
         ```
 
-        6. **Restart VS Code**
+        4. **Restart VS Code**
         ```bash
         code .
         ```
 
-        7. **Reload VS Code window**
+        5. **Reload VS Code window**
             1. Press <Tooltip tip="Cmd+Shift+P (macOS) / Ctrl+Shift+P (Linux)"><kbd>⌘⇧P</kbd></Tooltip> 
             2. Type the following command:
                 ```text 
@@ -81,33 +168,22 @@ If you experience issues where **tests fail to run, generate, or execute properl
         taskkill /F /IM Code.exe
         ```
 
-        2. **Remove existing TestSprite MCP installation**
+        2. **Clear the npm cache**
         ```powershell
-        npm uninstall -g @testsprite/testsprite-mcp
         npm cache clean --force
         ```
 
-        3. **Clear VS Code workspace cache (optional)**
-        ```powershell
-        Remove-Item -Path .vscode\.mcp-cache -Recurse -Force -ErrorAction SilentlyContinue
-        ```
-
-        4. **Reinstall latest version**
-        ```powershell
-        npm install -g @testsprite/testsprite-mcp@latest
-        ```
-
-        5. **Verify installation**
+        3. **Verify the latest version runs**
         ```powershell
         npx @testsprite/testsprite-mcp@latest --version
         ```
 
-        6. **Restart VS Code**
+        4. **Restart VS Code**
         ```powershell
         code .
         ```
 
-        7. **Reload VS Code window**
+        5. **Reload VS Code window**
            1. Press <Tooltip tip="Ctrl+Shift+P (Windows)"><kbd>Ctrl⇧P</kbd></Tooltip> 
            2. Type the following command:
                ```text 
@@ -115,8 +191,8 @@ If you experience issues where **tests fail to run, generate, or execute properl
                ```
            3. Press  <kbd>⇧ Enter</kbd>
         </Tab>
-         <Tab title="Using npx - No Global Installation">
-           Update your VS Code settings to use npx instead:
+         <Tab title="Check the configuration">
+           Make sure your VS Code MCP settings start the server with `npx` and pass your API key:
 
            ```json expandable
            {
@@ -125,7 +201,7 @@ If you experience issues where **tests fail to run, generate, or execute properl
                  "command": "npx",
                  "args": ["@testsprite/testsprite-mcp@latest"],
                  "env": {
-                   "API_KEY": "your-api-key"
+                   "TESTSPRITE_API_KEY": "your-api-key"
                  }
                }
              }
@@ -145,34 +221,30 @@ If you experience issues where **tests fail to run, generate, or execute properl
 
 ## Verification Steps
 
-After reinstalling, verify the MCP server is working:
+After restarting, verify the MCP server is working:
 
 <Tabs>
     <Tab title="In Terminal">
-    1. **Test the server directly**
+    **Test the server directly**
     ```bash
     npx @testsprite/testsprite-mcp@latest --version
-    ```
-    2. **Check if the server responds**
-    ```bash
-    npx @testsprite/testsprite-mcp@latest --help
     ```
     </Tab>
     <Tab title="In your IDE">
     1. Look for TestSprite in the MCP server list
     2. Check for green/connected status indicator
-    3. Try running a simple test command
-    4. Verify API key is properly configured
+    3. Ask your assistant: "Which TestSprite account am I signed in as?"
+    4. Ask your assistant: "Run the TestSprite diagnostics."
     </Tab>
 </Tabs>
 
 ## Advanced Troubleshooting
 
-If reinstallation doesn't resolve the issue:
+If restarting doesn't resolve the issue:
 
 <Tabs>
   <Tab title="System Requirements">
-    1. Verify Node.js version **(requires 22+)**
+    1. Verify your Node.js version **(requires 20.19+, 22.13+ or 24+)**
     ```bash
     node --version
     ```
@@ -183,34 +255,24 @@ If reinstallation doesn't resolve the issue:
     ```
   </Tab>
   
-  <Tab title="Clear All Caches">
-     For macOS/Linus
+  <Tab title="Clear the npm Cache">
+     For macOS/Linux
         ```bash
         npm cache clean --force
-        rm -rf ~/.npm
-        rm -rf node_modules package-lock.json
-        npm install
         ```
       For Windows (PowerShell)
         ```powershell
         npm cache clean --force
-        Remove-Item -Path "$env:USERPROFILE\.npm" -Recurse -Force -ErrorAction SilentlyContinue
-        Remove-Item -Path node_modules -Recurse -Force -ErrorAction SilentlyContinue
-        Remove-Item -Path package-lock.json -Force -ErrorAction SilentlyContinue
-        npm install
         ```
+      Then restart your IDE so it downloads the server again.
       </Tab>
   
-  <Tab title="Check API Connectivity">
-      Using curl
-      For macOS/Linux
-        ```bash
-        curl -H "Authorization: Bearer your-api-key" https://api.testsprite.com/health
-        ```
-      Using PowerShell (Windows)
-        ```powershell
-        Invoke-RestMethod -Uri "https://api.testsprite.com/health" -Headers @{"Authorization"="Bearer your-api-key"}
-        ```
+  <Tab title="Check Connectivity">
+      Ask your assistant to run the diagnostics. They report whether your machine can reach TestSprite and whether the API key is accepted:
+
+      ```json testsprite_read
+      { "resource": "doctor" }
+      ```
   </Tab>
 </Tabs>
 
@@ -218,7 +280,7 @@ If reinstallation doesn't resolve the issue:
 
 <AccordionGroup>
   <Accordion title="'Command not found' after reinstallation">
-    - Ensure Node.js 22+ is installed
+    - Ensure Node.js 20.19+, 22.13+ or 24+ is installed
     - Restart your terminal/IDE
     - Check PATH environment variable
   </Accordion>
@@ -226,27 +288,28 @@ If reinstallation doesn't resolve the issue:
   <Accordion title="Server connection failed">
     - Verify internet connection
     - Check firewall settings
-    - Validate API key format
+    - Check that `TESTSPRITE_API_KEY` is set in your MCP configuration
   </Accordion>
   
   <Accordion title="Permission denied">
-    - Use npx instead of global installation
-    - Fix npm permissions (see Installation Issues section)
+    - Start the server with `npx` rather than a global installation
+    - Fix npm permissions (see [Installation Issues](/mcp/troubleshooting/installation-issues))
   </Accordion>
 </AccordionGroup>
 
 ## When to Contact Support
 
-If reinstallation doesn't resolve your issue, please contact support with:
+If none of the above resolves your issue, please contact support with:
 
   1. **System information**
     ```bash
     node --version
     npm --version
-    npx @testsprite/mcp-server --version
+    npx @testsprite/testsprite-mcp@latest --version
     ```
   2. **IDE and configuration details**
         - IDE name and version
         - Operating system version
         - Screenshot of the MCP Server panel
         - Relevant configuration files (sanitized)
+  3. **The run or result ID**, and its `portalUrl` if you have one

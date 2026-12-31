@@ -8,17 +8,17 @@ An environment gives a target a name, such as `staging`, and stores its URL and 
 ## Manage environments
 
 ```bash
-testsprite project env create "$PROJECT_ID" --name staging --url https://staging.example.com
-testsprite project env list "$PROJECT_ID"
-testsprite project env get "$PROJECT_ID" staging
-testsprite project env update "$PROJECT_ID" staging --url https://new-staging.example.com
+testsprite project env create --project "$PROJECT_ID" --name staging --url https://staging.example.com
+testsprite project env list --project "$PROJECT_ID"
+testsprite project env get staging --project "$PROJECT_ID"
+testsprite project env update staging --project "$PROJECT_ID" --url https://new-staging.example.com
 ```
 
-Creation requires a target, `--url <url>`; `--local <port>` is shorthand for `--url http://localhost:<port>`. Remote targets must be publicly reachable HTTP(S) URLs. A local address is for a frontend app and may include its entry path. A backend project's environment must point at a publicly deployed API, so the CLI refuses a local address for one. To change the default, run `testsprite project env set-default "$PROJECT_ID" staging`. To delete another environment, use `project env delete` with the name and `--confirm`. The default must be reassigned before deletion. [Testing Local Apps](/cli/core/local-apps)
+Creation requires a target, `--url <url>`. Each `project env` command takes the project from `--project`, then `TESTSPRITE_PROJECT_ID`, then the project last used in this folder. Remote targets must be publicly reachable HTTP(S) URLs. A local address is for a frontend app and may include its entry path. A backend project's environment must point at a publicly deployed API, so the CLI refuses a local address for one. To change the default, run `testsprite project env set-default staging --project "$PROJECT_ID"`. To delete another environment, use `project env delete` with the name and `--confirm`. The default must be reassigned before deletion. [Testing Local Apps](/cli/core/local-apps)
 
 ## Sign-in modes
 
-For a frontend environment, set `--sign-in` at creation. Open the existing environment in the Portal to change its sign-in mode or capture a manual browser session. `project env get` shows the current settings.
+For a frontend environment, set `--sign-in` at creation. Open the existing environment in the Portal to change its sign-in mode or capture a manual browser session. `project env get` shows the current settings: in JSON, `signIn` holds the `mode`, the `username` that mode uses and, for `manual`, the captured `session`.
 
 | Mode | How the browser signs in |
 | :--- | :--- |
@@ -28,9 +28,9 @@ For a frontend environment, set `--sign-in` at creation. Open the existing envir
 | `manual` | Reuses a session you capture in the Portal, for example for an SSO login. |
 
 ```bash
-testsprite project env create "$PROJECT_ID" --name qa --url https://qa.example.com \
+testsprite project env create --project "$PROJECT_ID" --name qa --url https://qa.example.com \
   --sign-in account --username tester@example.com --password-file ./qa-password.txt
-testsprite project env update "$PROJECT_ID" qa --username tester@example.com --password-file ./new-password.txt
+testsprite project env update qa --project "$PROJECT_ID" --username tester@example.com --password-file ./new-password.txt
 ```
 
 `--clear-credentials` clears the stored account. Local environments support `public` and `account`. For plain-text frontend settings, `--var REGION=west` on create or update sets a variable. Its value is visible in `project env get`.
@@ -40,8 +40,8 @@ testsprite project env update "$PROJECT_ID" qa --username tester@example.com --p
 A backend environment stores the API base URL, credentials, and headers. A backend test that uses the environment URL picks up this setting. A URL written into the code stays as written.
 
 ```bash
-testsprite project env update "$PROJECT_ID" staging --auth bearer --credential-file ./qa-token.txt
-testsprite project env get "$PROJECT_ID" staging
+testsprite project env update staging --project "$PROJECT_ID" --auth bearer --credential-file ./qa-token.txt
+testsprite project env get staging --project "$PROJECT_ID"
 ```
 
 - `--auth` accepts `none`, `bearer`, `basic`, or `apikey`. Use a credential file to keep the value out of shell history. Selecting `none` clears the stored credential.
