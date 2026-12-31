@@ -1,0 +1,103 @@
+---
+title: "Migrating to 1.0"
+description: "Update TestSprite MCP Server from a 0.0.x version to 1.0, and see what changed."
+icon: "arrow-right-arrow-left"
+---
+
+<Warning>
+**TestSprite MCP versions before 1.0 stop working on January 30, 2027.** Update before then. Your API key stays the same.
+</Warning>
+
+## Update in two steps
+
+<Steps>
+  <Step title="Get the latest version">
+    How you update depends on how the server is set up in your IDE's MCP configuration:
+
+    | Your configuration runs | What to do |
+    | :--- | :--- |
+    | `npx @testsprite/testsprite-mcp@latest` | Nothing. The next start picks up 1.0 |
+    | `npx @testsprite/testsprite-mcp@0.0.x` (a pinned version) | Change the version to `@latest` |
+    | `testsprite-mcp` (a global install) | Run `npm install -g @testsprite/testsprite-mcp@latest` |
+  </Step>
+
+  <Step title="Restart your IDE">
+    Restart the IDE, or restart the TestSprite entry in its MCP settings. The server should now list **ten tools**, from `testsprite_read` to `testsprite_delete`.
+
+    To confirm your key still works, ask your assistant:
+
+    ```text icon="file-lines"
+    Use TestSprite to show which account my API key belongs to.
+    ```
+  </Step>
+</Steps>
+
+## Your API key
+
+You keep the key you have. The environment variable is now named `TESTSPRITE_API_KEY`. A configuration that still uses the old name, `API_KEY`, keeps working, so you do not have to edit it. New configurations should use the new name:
+
+```json icon="code" MCP Configuration
+{
+  "mcpServers": {
+    "TestSprite": {
+      "command": "npx",
+      "args": ["@testsprite/testsprite-mcp@latest"],
+      "env": {
+        "TESTSPRITE_API_KEY": "your-api-key"
+      }
+    }
+  }
+}
+```
+
+## What changed
+
+You still ask for what you want in plain language, for example "Help me test this project with TestSprite". What your assistant does with that request is different.
+
+<Frame>
+  <img src="/images/mcp-how-it-works.png" alt="How TestSprite MCP works: set up, ask for tests, review, run, read and fix" />
+</Frame>
+
+| Before 1.0 | In 1.0 |
+| :--- | :--- |
+| Eight tools that ran as one fixed sequence: bootstrap, code summary, PRD, test plan, generate and execute | Ten tools your assistant picks from, one per kind of task |
+| Tests, plans and reports were written to a `testsprite_tests/` folder in your repository | Tests, runs and results are saved in your TestSprite project. Open them in the [Web Portal](https://www.testsprite.com/dashboard) or ask your assistant to read them |
+| The app's address and sign-in were given during bootstrap | The address is an **environment** and the sign-in is an **account**. Both are saved in the project and reused by every run |
+| A code summary and a standardized PRD were generated first | Neither is generated. You can attach your own PRD, ticket or API spec when you ask for tests |
+| Test plans were generated and run in one go | TestSprite's agent proposes tests, you review them, then they run |
+
+### Where each old tool went
+
+| Before 1.0 | In 1.0 |
+| :--- | :--- |
+| `testsprite_bootstrap` | `testsprite_project`, `testsprite_env` and `testsprite_account` |
+| `testsprite_generate_code_summary` | Removed |
+| `testsprite_generate_standardized_prd` | Removed. Attach your own documents with `files` on `testsprite_agent` |
+| `testsprite_generate_frontend_test_plan` | `testsprite_agent` |
+| `testsprite_generate_backend_test_plan` | `testsprite_agent` |
+| `testsprite_generate_code_and_execute` | `testsprite_run`, then `testsprite_wait` |
+| `testsprite_open_test_result_dashboard` | `testsprite_read`, or the [Web Portal](https://www.testsprite.com/dashboard) |
+| `testsprite_check_account_info` | `testsprite_read` with `resource: "auth"` |
+
+`testsprite_testlist`, `testsprite_schedule` and `testsprite_delete` are new. The full list is in the [MCP Tools Reference](/mcp/core/tools).
+
+<Note>
+If you saved prompts, rules files or assistant instructions that name the old tools, update them. A tool name from before 1.0 no longer exists.
+</Note>
+
+## Next Steps
+
+<Columns cols={2}>
+  <Card title="Installation" href="/mcp/getting-started/installation">
+  Setup steps for each IDE
+  </Card>
+  <Card title="First MCP Test" href="/mcp/getting-started/first-test">
+  Walk through the 1.0 flow from start to finish
+  </Card>
+  <Card title="MCP Tools Reference" href="/mcp/core/tools">
+  Every tool, with its options and example calls
+  </Card>
+  <Card title="Troubleshooting" href="/mcp/troubleshooting/installation-issues">
+  Fix install and connection problems
+  </Card>
+</Columns>
