@@ -207,6 +207,28 @@ div.callout:is(
   color: rgb(var(--primary-light, 245 245 244));
 }
 
+/* Inline code keeps its ink colour inside a callout, but its chip was the
+   page's neutral grey, which sits on a coloured wash as a pale patch. The chip
+   takes a tint of the callout's own hue instead. */
+div.callout:is(
+    [data-callout-type="tip"],
+    [data-callout-type="check"],
+    [data-callout-type="warning"],
+    [data-callout-type="danger"],
+    [data-callout-type="note"]
+  )
+  code:not(pre *) {
+  background-color: color-mix(in srgb, var(--callout-ink) 12%, transparent);
+  border-color: color-mix(in srgb, var(--callout-ink) 20%, transparent);
+}
+
+/* A callout that opens the page (the end-of-support notice on the MCP pages)
+   stacked its own top margin on the content area's, leaving 3rem under the
+   page description. The content area's 2rem is enough. */
+#content > div.callout:first-child {
+  margin-top: 0;
+}
+
 /* ============================================
    PAGE EYEBROW
    ============================================ */
